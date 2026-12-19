@@ -1,0 +1,289 @@
+# `tt-neuro-netsec` — Tenstorrent Grayskull Neuromorphic Network Security & Packet Inspection Ensemble
+
+[![Architecture](https://img.shields.io/badge/Architecture-Rust%20%2B%20C%2B%2B20%20%2B%20RISC--V%20Tensix-orange?style=flat-square)](#polyglot-modular-architecture)
+[![Silicon](https://img.shields.io/badge/Tenstorrent-Dual%20Grayskull%20e150%20%2B%20e75%20(196%20Cores)-3fb950?style=flat-square)](#verified-dual-grayskull-silicon-benchmarks)
+[![Peak Throughput](https://img.shields.io/badge/Peak%20Silicon-123%2C249%20flows%2Fs%20(11.36x)-58a6ff?style=flat-square)](#1-end-to-end-batch-scaling-cpu-vs-e150-vs-e75-vs-dual-196-core)
+[![Detection](https://img.shields.io/badge/AUROC-1.0000%20%7C%20Family--ID%20100%25-bc8cff?style=flat-square)](#recursive-self-improving-adversarial-audit-cycles-03)
+[![Memory Safety](https://img.shields.io/badge/Rust%20DPI-%23!%5Bforbid(unsafe__code)%5D%20%7C%20ASan%2FUBSan%20Clean-39c5cf?style=flat-square)](#testing-sanitizers--reproducibility)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE)
+
+**`tt-neuro-netsec`** is a production-grade, compiled polyglot (**Rust + C++20 + Bare-Metal RISC-V Tensix C++ Kernels**) packet/network inspection and **5-expert heterogeneous neuromorphic anomaly detection ensemble** engineered for **Tenstorrent Grayskull (`e150` + `e75`)** accelerators—with seamless portable CPU AVX2/native fallback so any Linux host can install and run it in seconds.
+
+> **Zero Python monoliths on hot paths:** All wire-format packet parsing, Deep Packet Inspection (DPI), flow extraction, spiking neural network inference, bare-metal RISC-V Tensix kernel execution, and Prometheus metrics streaming run in compiled **Rust** and **C++20**. Python is reserved strictly for offline diagram/plot generation (`scripts/`).
+
+---
+
+## Single-Line Validated `curl` Install
+
+Install the verified Linux release binaries (`tt-neuro-netsec`, `tt-neuro-ctl`, `libtt_neuro_capi.so`, and bare-metal RISC-V `kernels/`) with SHA256 checksum verification and automatic post-install security self-test:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/danindiana/tt-neuro-netsec/main/install.sh | sh
+```
+
+### Installer Options
+
+```sh
+# Install into a custom directory
+curl -fsSL https://raw.githubusercontent.com/danindiana/tt-neuro-netsec/main/install.sh | TT_NEURO_INSTALL_DIR="$HOME/bin" sh
+
+# Build directly from source (including Tenstorrent Grayskull tt-metal binary if TT_METAL_HOME is set)
+curl -fsSL https://raw.githubusercontent.com/danindiana/tt-neuro-netsec/main/install.sh | TT_NEURO_FROM_SOURCE=1 TT_NEURO_WITH_TT_METAL=1 sh
+```
+
+### 10-Second Quickstart
+
+```sh
+# 1. Inspect detected Tenstorrent cards, live sysfs/hwmon telemetry & backend support
+tt-neuro-netsec hw-info
+
+# 2. Run built-in adversarial security & parser fuzzing audit
+tt-neuro-netsec audit
+
+# 3. Inspect a self-contained live demo stream (or pass --pcap capture.pcap / --iface eth0)
+tt-neuro-netsec inspect --demo --format table
+
+# 4. Run compiled Rust orchestrator (3.20M pkts/s memory-safe fuzzer + Prometheus /metrics)
+tt-neuro-ctl telemetry
+tt-neuro-ctl fuzz --count 25000
+tt-neuro-ctl serve-metrics --port 9199
+```
+
+---
+
+## Headline Verified Silicon Results (`spinoza`: Grayskull `e150` + `e75`, 196 Cores)
+
+| Metric | Measured Result | Hardware / Verification Basis |
+|---|---|---|
+| **Peak Ensemble Throughput** | **`123,249 flows/s`** (`32.44 ms` / 4,000 flows) | Dual Grayskull `e150` (108c) + `e75` (88c), **11.36× vs CPU** |
+| **Energy Efficiency Champion** | **`2,665 mJ / 10k flows`** (**`3,753 flows/J`**) | Grayskull `e75` Solo @ **`26.0 W`**, `37.8°C`, `97.6k flows/s` |
+| **Custom RISC-V Fused L1 LIF Kernel** | **`38.5 µs`** (`e150`) / **`45.7 µs`** (`e75`) | **`2.26×`** / **`2.11×`** vs 6 unfused `ttnn` DRAM ops (`PCC=0.998`) |
+| **Custom RISC-V Fused L1 LSM Kernel** | **`34.5 µs`** (`e150`) / **`42.4 µs`** (`e75`) | **`2.75×`** / **`2.37×`** vs 6 unfused `ttnn` DRAM ops (`PCC=0.998`) |
+| **Custom RISC-V Fused L1 HDC-Bipolar** | **`138.6 µs`** (`e150`) / **`169.1 µs`** (`e75`) | **`2.07×`** vs 3 unfused `ttnn` DRAM ops (**`PCC=1.000000` bit-exact**) |
+| **Unsupervised Detection Quality** | **`AUROC = 1.0000`**, **`Recall = 100.0%`**, **`F1 = 0.9988`** | Trained **strictly on benign flows**; `FPR = 0.17%–1.00%` |
+| **10-Class Attack Family Attribution** | **`100.0%` (`400 / 400`)** | Exact classification across all 10 cyber-attack families |
+| **Silicon vs CPU Numerical Parity** | **`PCC = 0.99947`**, **`99.90%` agreement** | HiFi4 Tensix matmuls + custom BF16 L1 kernels vs FP32 golden |
+| **Hard Adversarial Red-Team Suite** | **`7 / 7 PASS`** (`0.0%` OOD CDN Burst FPR, `+0.0000` poisoning drift) | Jittered C2, Type-A DNS tunnel, 16-bot scan, 443 covert bypass |
+| **Compiled Hot-Path DPI Speed** | **`3.20 M pkts/s`** (Rust fuzz) / **`421 kPkts/s`** (C++20 flow ingest) | `#![forbid(unsafe_code)]` Rust crate + ASan/UBSan clean C++20 |
+| **Hardware Stability** | **`0` PCIe AER errors**, `DEVICES_FREE` verified | `flock()` single-process UMD guard + clean RAII `CloseDevices` |
+
+---
+
+## Polyglot Modular Architecture
+
+![Polyglot Compiled Architecture](diagrams/01_system_polyglot_architecture.png)
+
+Rather than a single monolithic script or header dump, `tt-neuro-netsec` is decomposed into cleanly separated compiled libraries, Rust crates, and bare-metal RISC-V Tensix kernels:
+
+```text
+tt-neuro-netsec/
+├── kernels/                      # Bare-metal Tenstorrent Grayskull RISC-V Tensix C++ kernels
+│   ├── lif_step_{reader,compute,writer}.cpp      # Fused L1 Leaky Integrate-and-Fire (CB0..CB7)
+│   ├── lsm_step_{reader,compute,writer}.cpp      # Fused L1 Spiking Liquid State Machine
+│   └── hdc_bipolar_{reader,compute,writer}.cpp   # Fused L1 2048-D Bipolar Sign Quantizer
+├── libs/                         # Modular C++20 compiled static/shared libraries
+│   ├── netsec-dpi/               # -> lib/libnetsec_dpi.a     (L2–L7 DPI, PCAP I/O, AF_PACKET)
+│   ├── netsec-flow/              # -> lib/libnetsec_flow.a    (LRU flow table, sketches, traffic gen)
+│   ├── netsec-neuro/             # -> lib/libnetsec_neuro.a   (5-expert ensemble, CUSUM, formatters)
+│   ├── netsec-tt/                # -> lib/libnetsec_tt.a      (Dual-Grayskull 196c backend + sysfs)
+│   └── netsec-capi/              # -> lib/libtt_neuro_capi.so (Pure C99 FFI ABI for Rust/Go/C)
+├── rust/                         # Zero-external-crate compiled Rust Workspace
+│   └── crates/
+│       ├── tt-neuro-dpi/         # #![forbid(unsafe_code)] zero-copy L2–L7 DPI & PCAP reader
+│       └── tt-neuro-orchestrator/# -> bin/tt-neuro-ctl (streaming orchestrator + Prometheus /metrics)
+├── include/                      # Public C++20 headers + include/tt_neuro_capi.h (C99 ABI)
+├── src/                          # CLI entrypoint (main.cpp) & Red-Team audit (redteam_audit.cpp)
+├── tests/                        # ASan/UBSan C++20 unit & integration suite (test_suite.cpp)
+├── diagrams/                     # Editable Mermaid (.mmd) sources + rendered dark-theme PNGs
+├── plots/                        # Empirical silicon scaling, kernel, energy & audit plots
+├── data/                         # Raw measured silicon CSV benchmark artifacts
+├── docs/session/                 # Full session charter, HW inventory, math spec & audit log
+├── scripts/                      # Offline-only matplotlib diagram/plot generators
+├── install.sh                    # Validated POSIX single-line curl | sh installer
+└── Makefile                      # Modular polyglot build targets (libs, cpu, tt, rust, test, test-asan)
+```
+
+---
+
+## 5-Expert Heterogeneous Neuromorphic Security Ensemble
+
+![5-Expert Neuromorphic Ensemble on Dual Grayskull](diagrams/02_dual_grayskull_5expert_ensemble.png)
+
+Every network flow is transformed into a **tile-aligned 64-dimensional feature vector** $\mathbf{x} \in \mathbb{R}^{64}$ plus an **8-step temporal frame sequence** $\mathbf{X}^{(1..8)} \in \mathbb{R}^{8 \times 64}$ capturing packet/byte rates, bidirectional ratios, inter-arrival statistics, autocorrelation periodicity, Fano burstiness, TCP flag distributions, bounded 256-bit per-source port/IP fan-out sketches, payload Shannon entropy & chi-square uniformity, nibble bigram entropy, DNS label entropy/depth/QTYPE, TLS ClientHello SNI entropy & JA3 rarity, HTTP Slowloris/injection markers, and ICMP/VLAN/fragmentation indicators.
+
+Micro-batches of $B$ flows (padded to Grayskull's native `32×32` tile geometry) are sharded proportionally **`58%` → Grayskull `e150` (108 cores)** and **`42%` → Grayskull `e75` (88 cores)** with **zero duplicate PCIe uploads**, executing all 5 complementary experts:
+
+1. **Expert 1 — Multi-Timescale Spiking Neural Network (`SNN-LIF`, On-Silicon):**
+   - Two spiking layers (`64 → 128 → 64`, $T=8$ steps) with three biologically inspired membrane decay banks: **Fast** ($\beta=0.50$, floods/scans), **Medium** ($\beta=0.80$, brute-force/exfil), and **Slow** ($\beta=0.95$, C2 beaconing/Slowloris).
+   - Executes synaptic projections on Tensix FPU matrix engines (`HiFi4`) and membrane leak + Heaviside firing + soft reset directly in L1 SRAM via our custom bare-metal RISC-V kernel (`kernels/lif_step_*.cpp`).
+2. **Expert 2 — Spiking Liquid State Machine Reservoir (`LSM-Reservoir`, On-Silicon):**
+   - `256`-neuron sparse recurrent liquid ($15\%$ density, **Dale's Law** $80\%$ excitatory / $20\%$ inhibitory, spectral radius normalized via power iteration to $\rho(\mathbf{W}_{\text{res}}) = 0.88 < 1$ guaranteeing the Echo State Property).
+   - Runs custom RISC-V Fused L1 leaky-`tanh` graded spiking updates (`kernels/lsm_step_*.cpp`) + closed-form Ridge Regression readout predicting self-consistent benign temporal dynamics.
+3. **Expert 3 — Tile-Aligned Denoising Autoencoder (`Neuro-AE`, On-Silicon):**
+   - Symmetric bottleneck (`64 → 128 → 32 → 128 → 64`, every dimension an exact multiple of `32`) trained strictly on benign traffic using mini-batch Adam with Gaussian denoising ($\sigma=0.05$) and SiLU activations.
+   - Scores $E_{\text{AE}} = \sqrt{0.65\,\text{MSE} + 0.35\,\max_d r_d^2/8}$ to catch localized zero-day protocol/payload anomalies.
+4. **Expert 4 — 2048-D Hyperdimensional Computing / VSA (`HDC-VSA`, On-Silicon):**
+   - Projects normalized flow vectors into `2048`-dimensional bipolar hypervectors via orthogonal random matrix `[64 × 2048]` (exact multiple of `512` for Grayskull's 8 DRAM banks!), quantized via our custom RISC-V Fused L1 Bipolar Sign kernel (`kernels/hdc_bipolar_*.cpp`, **`PCC = 1.000000`**), and matched by cosine similarity against `16` K-means benign traffic prototypes.
+5. **Expert 5 — Protocol & Spectral DPI Expert (`DPI-Spectral`, Host Overlap):**
+   - Runs concurrently on the host CPU while both Grayskull ASICs execute, evaluating deterministic threat evidence (malformed TCP Xmas/Null/SYN+FIN flags, source scan fan-out, IAT periodicity peaks, DNS tunneling entropy/QTYPE, UDP amplification ratios, Slowloris partial headers, and oversized high-entropy ICMP payloads).
+6. **Adaptive Meta-Arbiter + Dual-Timescale CUSUM Homeostasis:**
+   - Reliability-weighted log-odds fusion + high-precision specialist Noisy-OR floor + verified bulk-inbound-TCP scale prior (eliminating OOD benign CDN burst false positives) + **Dual-Timescale CUSUM Anti-Poisoning Guard** that freezes threshold adaptation under both sudden floods (`>12%`) and sustained slow-drift poisoning (`>5%` for 3 batches).
+
+---
+
+## Custom Bare-Metal RISC-V Tensix Kernels (`kernels/`)
+
+![Bare-Metal RISC-V Tensix Fused L1 Kernels](diagrams/03_riscv_tensix_fused_l1_kernels.png)
+
+Each custom kernel suite uses **contiguous Circular Buffers (`c_0..c_7`)** with **zero intermediate DRAM round-trips**, **zero CB race conditions**, and **cached `Program` objects** (updating only `SetRuntimeArgs` per temporal step):
+
+- **`Fused-L1-LIF`** (`kernels/lif_step_{reader,compute,writer}.cpp`): Fuses `V_decay = beta * V_prev` → `V_tilde = V_decay + I_syn` → dual-DST SFPU `S_out = gez(V_tilde - theta)` + `Reset = theta * S_out` → `V_next = V_tilde - Reset` into **1 single L1 pass** (replacing 6 unfused DRAM ops).
+- **`Fused-L1-LSM`** (`kernels/lsm_step_{reader,compute,writer}.cpp`): Fuses `(1-λ)U_prev` + `λ·tanh(Drive)` → `U_next` (packed simultaneously to writer `CB6` and compute-private `CB5`) → `S_out = U_next · gez(U_next - θ_r)` into **1 single L1 pass**.
+- **`Fused-L1-HDC-Bipolar`** (`kernels/hdc_bipolar_{reader,compute,writer}.cpp`): Fuses `2·gez(x) - 1` directly inside one SFPU DST pass over `[B × 2048]` hypervectors (replacing 3 unfused DRAM passes with **bit-exact `PCC = 1.000000`**).
+
+---
+
+## Verified Dual-Grayskull Silicon Benchmarks
+
+All measurements were collected directly on physical **Grayskull `e150`** (`/dev/tenstorrent/0`, `12×9 = 108` cores, PCIe Gen4×16, `1202 MHz`) and **Grayskull `e75`** (`/dev/tenstorrent/1`, `11×8 = 88` cores, PCIe Gen3×4, `1000 MHz`) running `tt-kmd 1.33`, `fw 80.17.0.0`, and `tt-metal v0.55.0` (raw CSVs in [`data/`](data/)).
+
+### 1. End-to-End Batch Scaling (CPU vs `e150` vs `e75` vs Dual 196-Core)
+
+![Throughput and Scaling Plot](plots/01_throughput_and_scaling.png)
+
+| Batch Size | Backend Mode | Latency (ms) | Throughput (flows/s) | Speedup vs CPU | Precision | Recall | F1 | AUROC | FPR | PCC vs CPU | Agreement | Board Power | Energy (mJ / 10k) | AER Δ |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|
+| **1,000** | `cpu_fp32` (AVX2) | `85.37` | `11,714` | `1.00×` | `0.9950` | `1.0000` | `0.9975` | `1.0000` | `0.33%` | `1.000000` | `100.0%` | — | — | `0` |
+| **1,000** | `grayskull_e150_solo` (108c) | `10.57` | `94,609` | `8.08×` | `0.9975` | `1.0000` | `0.9988` | `1.0000` | `0.17%` | `0.999467` | `99.90%` | `43 W` (`27.4°C`) | `4,545` | `0` |
+| **1,000** | `grayskull_e75_solo` (88c) | `11.17` | `89,503` | `7.64×` | `0.9975` | `1.0000` | `0.9988` | `1.0000` | `0.17%` | `0.999467` | `99.90%` | **`26 W`** (`36.0°C`) | **`2,905`** | `0` |
+| **1,000** | **`grayskull_dual_196c`** | **`9.93`** | **`100,689`** | **`8.60×`** | `0.9975` | `1.0000` | `0.9988` | `1.0000` | `0.17%` | `0.999467` | `99.90%` | `43+26 W` | `6,853` | `0` |
+| **1,998** | `cpu_fp32` (AVX2) | `184.06` | `10,855` | `1.00×` | `0.9938` | `1.0000` | `0.9969` | `1.0000` | `0.42%` | `1.000000` | `100.0%` | — | — | `0` |
+| **1,998** | `grayskull_e150_solo` (108c) | `18.77` | `106,439` | `9.81×` | `0.9963` | `1.0000` | `0.9981` | `1.0000` | `0.25%` | `0.999472` | `99.90%` | `43 W` (`29.7°C`) | `4,040` | `0` |
+| **1,998** | `grayskull_e75_solo` (88c) | `20.48` | `97,575` | `8.99×` | `0.9963` | `1.0000` | `0.9981` | `1.0000` | `0.25%` | `0.999472` | `99.90%` | **`26 W`** (`37.8°C`) | **`2,665`** | `0` |
+| **1,998** | **`grayskull_dual_196c`** | **`18.21`** | **`109,731`** | **`10.11×`** | `0.9963` | `1.0000` | `0.9981` | `1.0000` | `0.25%` | `0.999472` | `99.90%` | `44+27 W` | `6,470` | `0` |
+| **3,998** | `cpu_fp32` (AVX2) | `368.41` | `10,852` | `1.00×` | `0.9864` | `1.0000` | `0.9932` | `1.0000` | `0.92%` | `1.000000` | `100.0%` | — | — | `0` |
+| **3,998** | `grayskull_e150_solo` (108c) | `36.68` | `108,996` | `10.04×` | `0.9852` | `1.0000` | `0.9925` | `1.0000` | `1.00%` | `0.998161` | `99.85%` | `44 W` (`30.1°C`) | `4,037` | `0` |
+| **3,998** | `grayskull_e75_solo` (88c) | `40.46` | `98,811` | `9.11×` | `0.9852` | `1.0000` | `0.9925` | `1.0000` | `1.00%` | `0.998161` | `99.85%` | **`27 W`** (`38.5°C`) | **`2,732`** | `0` |
+| **3,998** | **`grayskull_dual_196c`** | **`32.44`** | **`123,249`** | **`11.36×`** | `0.9852` | `1.0000` | `0.9925` | `1.0000` | `1.00%` | `0.998161` | `99.85%` | `45+27 W` | `5,842` | `0` |
+
+### 2. Bare-Metal RISC-V Tensix Fused L1 Kernel Micro-Benchmarks
+
+![Custom RISC-V Kernel Speedups](plots/02_custom_riscv_kernel_speedups.png)
+
+| Custom RISC-V Kernel | Card | Tensor Shape | Worker Cores | Unfused `ttnn` (µs) | **Fused L1 RISC-V (µs)** | **Speedup** | PCC Output 1 | PCC Output 2 |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| **`Fused-L1-LIF`** | Grayskull `e150` | `512 × 256` | `108 / 108` | `87.0` | **`38.5`** | **`2.26×`** | `0.997080` | `0.997997` |
+| **`Fused-L1-LSM`** | Grayskull `e150` | `512 × 256` | `108 / 108` | `94.8` | **`34.5`** | **`2.75×`** | `0.997774` | `0.988858` |
+| **`Fused-L1-HDC-Bipolar`** | Grayskull `e150` | `512 × 2048` | `108 / 108` | `287.2` | **`138.6`** | **`2.07×`** | **`1.000000`** | **`1.000000`** |
+| **`Fused-L1-LIF`** | Grayskull `e75` | `512 × 256` | `88 / 88` | `96.5` | **`45.7`** | **`2.11×`** | `0.997080` | `0.997997` |
+| **`Fused-L1-LSM`** | Grayskull `e75` | `512 × 256` | `88 / 88` | `100.5` | **`42.4`** | **`2.37×`** | `0.997774` | `0.988858` |
+| **`Fused-L1-HDC-Bipolar`** | Grayskull `e75` | `512 × 2048` | `88 / 88` | `350.8` | **`169.1`** | **`2.07×`** | **`1.000000`** | **`1.000000`** |
+
+### 3. Power & Energy Efficiency Pareto Frontier
+
+![Power and Energy Telemetry](plots/03_energy_efficiency_pareto.png)
+
+---
+
+## Recursive Self-Improving Adversarial Audit (Cycles 0→3)
+
+![Adversarial Audit Loop](diagrams/04_recursive_adversarial_audit_loop.png)
+![Adversarial Audit Progression](plots/04_adversarial_audit_progression.png)
+
+Full technical forensics are documented in [`docs/session/04_adversarial_audit_log.md`](docs/session/04_adversarial_audit_log.md). Summary of real bugs and vulnerabilities discovered and eliminated across 3 recursive red-team cycles:
+
+1. **Cycle 0 → 1 (Hardware Bring-Up & Silicon Optimization):**
+   - Fixed `tt-metal v0.55.0` dual-chip open (`CreateDevices({0, 1})` instead of sequential `open_device`), eliminated a latent CB16 read/write race in `lsm_step_compute.cpp`, re-indexed all custom kernels to contiguous `c_0..c_7`, introduced persistent per-shape device scratch pools + immutable zero-state `t=0` tensors + cached RISC-V `Program` objects + `HiFi4` matmuls + 3rd custom kernel (`Fused-L1-HDC-Bipolar`).
+   - **Result:** `e150` throughput surged `27.8k → 99.2k flows/s` (`3.57×`), energy fell `15.5 → 4.3 J/10k flows`, and CPU parity jumped `PCC 0.9844 → 0.9994`.
+2. **Cycle 2 (Red-Team Evasion, False-Positive Storm & Latent Bug Discovery):**
+   - **Real Latent Bug Caught:** `FlowEngine::ingest()` decoded `bool ack = (fl & 0x10u) != 0` but omitted `if (ack) ++f.ack_cnt;`, silently zeroing `ack_ratio` across all TCP flows!
+   - **OOD Benign 4K/CDN Download Burst Storm (`Probe 5`):** Dropped from **`100/100 FP (100% FPR)` → `0/100 FP (0.0% FPR)`** via verified bulk-inbound-TCP scale calibration.
+   - **10-Class Family-ID Attribution (`Probe 1`):** Jumped from **`77.5%` (`310/400`; `C2=0%`, `SYN=20%`) → `100.0%` (`400/400`)** across all 10 cyber-attack classes.
+   - **Sub-Threshold 13% Slow-Drift Poisoning (`Probe 6`):** Upgraded `BoundedHomeostasis` with Dual-Timescale CUSUM freeze (`drift +0.0400 → +0.0000`, `frozen = YES`).
+3. **Cycle 3 (Counter-Audit, 196-Core Dual-Card Sharding & Polyglot Polish):**
+   - **Guard-Bypass Counter-Audit (`Probe 7`):** Hardened bulk-TCP guard against tiny-packet inbound port-443 covert channels (`40/40 = 100.0%` detected).
+   - **Heterogeneous 58/42 Dual-Card Data Parallelism:** Scaled peak throughput to **`123,249 flows/s` (`11.36×` vs CPU)** with zero duplicate PCIe transfers.
+   - Fixed Rust `BrokenPipe` panic when piping JSONL to `head`, fixed sticky table alignment in `print_alert_table()`, and achieved **zero compiler warnings** across C++20 and Rust.
+
+---
+
+## CLI & Orchestrator Reference
+
+### `tt-neuro-netsec` (C++20 Portable) / `tt-neuro-netsec-tt` (Tenstorrent Grayskull Hardware)
+
+```sh
+# Generate a labeled synthetic Ethernet/IPv4/TCP/UDP/ICMP/DNS/TLS/HTTP .pcap
+tt-neuro-netsec gen-pcap --pcap data/sample.pcap --benign 500 --attacks 30
+
+# Train the 5-expert neuromorphic ensemble on benign traffic (writes FNV-64 signed .ttneuro)
+tt-neuro-netsec train --benign 600 --epochs 40 --model models/default.ttneuro
+
+# Inspect a .pcap file in TUI table, JSONL, CEF, or SARIF 2.1.0 format
+tt-neuro-netsec inspect --pcap data/sample.pcap --model models/default.ttneuro --format table
+tt-neuro-netsec inspect --pcap data/sample.pcap --model models/default.ttneuro --format jsonl
+tt-neuro-netsec inspect --pcap data/sample.pcap --model models/default.ttneuro --format cef
+tt-neuro-netsec inspect --pcap data/sample.pcap --model models/default.ttneuro --format sarif > report.sarif
+
+# Live Linux AF_PACKET interface inspection with BPF-style filtering (requires CAP_NET_RAW / sudo)
+sudo tt-neuro-netsec inspect --iface enp12s0f1 --filter "tcp port 443" --duration 15 --format jsonl
+
+# Run Dual-Card Grayskull 196-Core silicon benchmark + custom RISC-V kernel micro-benchmarks
+export TT_METAL_HOME="/path/to/tt-metal" ARCH_NAME="grayskull"
+tt-neuro-netsec-tt benchmark --backend tt-dual --benign 2400 --attacks 160 --csv data/bench.csv --kcsv data/kernels.csv
+```
+
+### `tt-neuro-ctl` (Compiled Rust Orchestrator + `#![forbid(unsafe_code)]` DPI)
+
+```sh
+# Inspect PCAP via memory-safe Rust DPI + C99 FFI bridge into C++20 ensemble
+tt-neuro-ctl inspect-pcap data/sample.pcap --model models/default.ttneuro --jsonl
+
+# Live Prometheus /metrics endpoint (Tenstorrent Temp, Watts, AICLK, PCIe AER, Host Load)
+tt-neuro-ctl serve-metrics --port 9199
+curl -s http://127.0.0.1:9199/metrics
+
+# Stress-fuzz the zero-unsafe Rust wire parser
+tt-neuro-ctl fuzz --count 100000
+```
+
+---
+
+## Building from Source & Testing
+
+```sh
+# 1. Build all modular C++20 static libs, libtt_neuro_capi.so, portable CLI, and Rust workspace
+make all
+
+# 2. (Optional, on Tenstorrent Grayskull hosts with tt-metal v0.55.0 + clang++-17)
+export TT_METAL_HOME="/path/to/tt-metal" ARCH_NAME="grayskull"
+make tt
+
+# 3. Run full C++20 + Rust unit, integration, fuzzing & security audit tests
+make test
+
+# 4. Run AddressSanitizer + UndefinedBehaviorSanitizer suite (14/14 PASS, 0 leaks/UB)
+make test-asan
+
+# 5. Run the 7-Probe Adversarial Red-Team & Evasion Harness
+g++ -std=c++20 -O3 -Iinclude -o bin/redteam_audit src/redteam_audit.cpp -lpthread && ./bin/redteam_audit
+
+# 6. Regenerate diagrams & plots offline (only place Python/matplotlib is used)
+python3 scripts/generate_diagrams.py && python3 scripts/generate_plots.py
+```
+
+---
+
+## Session Documentation & Architecture Artifacts
+
+- [`docs/session/01_session_charter.md`](docs/session/01_session_charter.md) — Mission charter & polyglot compiled architecture addendum
+- [`docs/session/02_hardware_and_environment.md`](docs/session/02_hardware_and_environment.md) — Dual Grayskull `e150` + `e75` hardware & UMD safety inventory
+- [`docs/session/03_architecture_and_math.md`](docs/session/03_architecture_and_math.md) — Complete mathematical specification of all 5 experts & CUSUM homeostasis
+- [`docs/session/04_adversarial_audit_log.md`](docs/session/04_adversarial_audit_log.md) — Detailed Cycle 0→3 recursive adversarial audit & bug-fix log
+- [`docs/session/05_verification_and_benchmarks.md`](docs/session/05_verification_and_benchmarks.md) — Full verified silicon benchmark tables
+- [`diagrams/README.md`](diagrams/README.md) — Mermaid (`.mmd`) & rendered `.png` diagram index
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE).

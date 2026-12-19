@@ -1,0 +1,7 @@
+kernel,card,rows,cols,cores_used,total_cores,unfused_us,fused_us,speedup,pcc_primary,pcc_secondary
+Fused-L1-LIF,e150 (dev0),512,256,108,108,87.4849,38.2674,2.28615,0.99708,0.997997
+Fused-L1-LSM,e150 (dev0),512,256,108,108,94.1699,34.1369,2.7586,0.997774,0.988858
+Fused-L1-HDC-Bipolar,e150 (dev0),512,2048,108,108,285.231,140,2.03736,1,1
+Fused-L1-LIF,e75 (dev1),512,256,88,88,97.9464,45.8114,2.13804,0.99708,0.997997
+Fused-L1-LSM,e75 (dev1),512,256,88,88,101.618,41.9834,2.42043,0.997774,0.988858
+Fused-L1-HDC-Bipolar,e75 (dev1),512,2048,88,88,350.414,168.98,2.07369,1,1

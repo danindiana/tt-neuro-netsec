@@ -1,0 +1,149 @@
+// ============================================================================
+// tt-neuro-netsec — Comprehensive Unit, Integration & Adversarial Test Suite
+// ============================================================================
+#include "flow_engine.hpp"
+#include "live_capture.hpp"
+#include "netsec_types.hpp"
+#include "neuro_ensemble.hpp"
+#include "output_format.hpp"
+#include "packet_dpi.hpp"
+#include "pcap_io.hpp"
+#include "traffic_gen.hpp"
+#include "tt_telemetry.hpp"
+
+#include <cassert>
+#include <cmath>
+#include <cstdio>
+#include <filesystem>
+#include <iostream>
+#include <limits>
+#include <vector>
+
+using namespace netsec;
+
+static int g_pass = 0;
+static int g_fail = 0;
+
+#define CHECK(cond, name) do { \
+    if (cond) { ++g_pass; std::cout << "  [PASS] " << (name) << "\n"; } \
+    else { ++g_fail; std::cerr << "  [FAIL] " << (name) << " (line " << __LINE__ << ")\n"; } \
+} while (0)
+
+int main() {
+    std::cout << "=== tt-neuro-netsec Comprehensive Unit & Integration Test Suite ===\n";
+
+    // 1. PCAP round-trip & DPI parsing (Ethernet + IPv4 + TCP/UDP/ICMP + DNS + TLS + HTTP)
+    {
+        SyntheticTrafficGenerator gen(101);
+        auto pkts = gen.generate_dataset(40, 5, true);
+        std::string pcap_path = "/tmp/tt_neuro_unit_test.pcap";
+        {
+            PcapWriter pw(pcap_path);
+            for (const auto& wp : pkts) pw.write_packet(wp.ts_sec, wp.frame.data(), static_cast<uint32_t>(wp.frame.size()));
+            CHECK(pw.count() == pkts.size(), "PcapWriter writes exact packet count");
+        }
+        uint64_t dns_seen = 0, tls_seen = 0, http_seen = 0, icmp_seen = 0;
+        auto st = PcapReader::read_file(pcap_path, [&](double ts, const uint8_t* data, uint32_t cap, uint32_t wire) {
+            auto pp = parse_ethernet_packet(data, cap, wire, ts);
+            if (pp.is_dns) ++dns_seen;
+            if (pp.is_tls_client_hello) ++tls_seen;
+            if (pp.is_http) ++http_seen;
+            if (pp.proto == 1) ++icmp_seen;
+            return true;
+        });
+        std::filesystem::remove(pcap_path);
+        CHECK(st.packets_read == pkts.size(), "PcapReader round-trip exact count");
+        CHECK(dns_seen > 0 && tls_seen > 0 && http_seen > 0 && icmp_seen > 0,
+              "L7 dissectors detect DNS, TLS ClientHello+SNI+JA3, HTTP, and ICMP");
+    }
+
+    // 2. PacketFilter tests
+    {
+        PacketFilter f1 = PacketFilter::parse("tcp port 443 host 10.20.1.10");
+        ParsedPacket p;
+        p.ip_version = 4; p.proto = 6; p.dst_port = 443;
+        p.src_ip = {10, 20, 1, 10};
+        CHECK(f1.matches(p), "PacketFilter matches tcp + port + host");
+        p.proto = 17;
+        CHECK(!f1.matches(p), "PacketFilter rejects mismatched proto");
+    }
+
+    // 3. VLAN 802.1Q + QinQ + IPv6 parsing
+    {
+        std::vector<uint8_t> f(14 + 4 + 40 + 8 + 16, 0);
+        f[12] = 0x81; f[13] = 0x00; // 802.1Q
+        f[16] = 0x86; f[17] = 0xDD; // IPv6
+        f[18] = 0x60;               // version 6
+        f[23] = 24;                 // payload len = 8 UDP + 16 data
+        f[24] = 17;                 // next_hdr = UDP
+        f[25] = 64;                 // hop limit
+        f[58] = 0x04; f[59] = 0xD2; // src port 1234
+        f[60] = 0x00; f[61] = 0x35; // dst port 53
+        f[62] = 0x00; f[63] = 24;   // udp len 24
+        auto pp = parse_ethernet_packet(f.data(), f.size(), static_cast<uint32_t>(f.size()), 12.34);
+        CHECK(!pp.malformed && pp.vlan_depth == 1 && pp.ip_version == 6 && pp.proto == 17 && pp.dst_port == 53,
+              "802.1Q VLAN + IPv6 + UDP zero-copy parsing");
+    }
+
+    // 4. End-to-End Unsupervised Training + Detection Quality + Model Save/Load Parity
+    {
+        SyntheticTrafficGenerator g_tr(404), g_te(505);
+        auto tr_flows = SyntheticTrafficGenerator::packets_to_flows(g_tr.generate_dataset(350, 0, false));
+        auto te_flows = SyntheticTrafficGenerator::packets_to_flows(g_te.generate_dataset(250, 20, true));
+
+        NeuroEnsembleEngine eng;
+        eng.train_on_benign(tr_flows, 35, 404, false);
+        auto v1 = eng.evaluate_batch_cpu(te_flows);
+        auto m1 = compute_eval_metrics(v1);
+
+        std::string mp = "/tmp/tt_neuro_unit_model.ttneuro";
+        eng.save_model(mp);
+        NeuroEnsembleEngine eng2;
+        eng2.load_model(mp);
+        std::filesystem::remove(mp);
+        auto v2 = eng2.evaluate_batch_cpu(te_flows);
+
+        double max_diff = 0.0;
+        for (size_t i = 0; i < v1.size(); ++i) {
+            max_diff = std::max<double>(max_diff, std::abs(v1[i].anomaly_prob - v2[i].anomaly_prob));
+        }
+        CHECK(max_diff < 1e-6, "Binary .ttneuro save/load bit-exact inference parity");
+        CHECK(m1.auroc >= 0.95, "Unsupervised 5-expert ensemble AUROC >= 0.95");
+        CHECK(m1.f1 >= 0.88,    "Unsupervised 5-expert ensemble F1 >= 0.88");
+        CHECK(m1.fpr <= 0.06,   "Unsupervised 5-expert ensemble FPR <= 6%");
+
+        // Verify JSONL, CEF, SARIF formatters produce valid non-empty strings
+        bool found_anom = false;
+        for (const auto& v : v1) {
+            if (v.is_anomaly) {
+                auto jl = verdict_to_jsonl(v);
+                auto cf = verdict_to_cef(v);
+                CHECK(jl.find("\"anomaly_prob\":") != std::string::npos && cf.starts_with("CEF:0|"),
+                      "JSONL & CEF alert formatters valid");
+                found_anom = true;
+                break;
+            }
+        }
+        CHECK(found_anom, "Detected at least one attack in mixed evaluation set");
+        auto sarif = verdicts_to_sarif(v1, "unit_test.pcap");
+        CHECK(sarif.find("\"version\": \"2.1.0\"") != std::string::npos, "SARIF 2.1.0 report valid");
+    }
+
+    // 5. BF16 Simulation Parity Check
+    {
+        SyntheticTrafficGenerator g_tr(808), g_te(909);
+        auto tr_flows = SyntheticTrafficGenerator::packets_to_flows(g_tr.generate_dataset(200, 0, false));
+        auto te_flows = SyntheticTrafficGenerator::packets_to_flows(g_te.generate_dataset(80, 8, true));
+        NeuroEnsembleEngine eng;
+        eng.train_on_benign(tr_flows, 25, 808, false);
+        auto vf = eng.evaluate_batch_cpu(te_flows, false);
+        auto vb = eng.evaluate_batch_cpu(te_flows, true);
+        std::vector<float> a, b;
+        for (size_t i = 0; i < vf.size(); ++i) { a.push_back(vf[i].anomaly_prob); b.push_back(vb[i].anomaly_prob); }
+        double pcc = compute_pcc(a, b);
+        CHECK(pcc >= 0.995, "BF16 quantization parity PCC >= 0.995 vs FP32");
+    }
+
+    std::cout << "\n=== Summary: " << g_pass << " PASSED, " << g_fail << " FAILED ===\n";
+    return (g_fail == 0) ? 0 : 1;
+}

@@ -1,0 +1,16 @@
+flowchart TD
+    IN["Micro-Batch B Flows (Tile-Aligned x32)\nX_agg [B x 64] + X_temporal [8 x B x 64]"]
+    IN --> S1["58% Slice -> Grayskull e150 (108c)"]
+    IN --> S2["42% Slice -> Grayskull e75 (88c)"]
+    IN --> E5["Host Expert 5: DPI-Spectral\n(Overlaps Silicon Execution)"]
+    subgraph SiliconExperts ["4 Silicon Neuromorphic & Tensor Experts (Per Card, Async CQ)"]
+        E1["Expert 1: Multi-Timescale SNN-LIF\n64->128->64, beta={0.50, 0.80, 0.95}\nCustom RISC-V Fused L1 LIF Kernel"]
+        E2["Expert 2: Spiking LSM Reservoir\n256 Dale's-Law Neurons (rho=0.88)\nCustom RISC-V Fused L1 LSM Kernel"]
+        E3["Expert 3: Neuro-AE Autoencoder\n64->128->32->128->64 (SiLU, HiFi4)\nMSE + Max-Feature Mahalanobis"]
+        E4["Expert 4: 2048-D HDC-VSA\nOrthogonal Proj + Fused L1 Bipolar Sign\nCosine Match vs 16 Benign Prototypes"]
+    end
+    S1 --> SiliconExperts
+    S2 --> SiliconExperts
+    SiliconExperts --> FUSE["Adaptive Meta-Ensemble Arbiter\nReliability Log-Odds + Noisy-OR Floor\n+ Benign Bulk-TCP Prior + CUSUM Homeostasis"]
+    E5 --> FUSE
+    FUSE --> VERDICT["FlowVerdict: p_anom, 10-Class Family-ID, Top-3 Feature Attribution"]

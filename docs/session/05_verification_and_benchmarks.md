@@ -1,0 +1,45 @@
+# Verification & Live Silicon Benchmarks (`spinoza`)
+
+All measurements below were captured directly on physical **Tenstorrent Grayskull e150** (`/dev/tenstorrent/0`, `12×9 = 108` cores, PCIe Gen4×16) and **Grayskull e75** (`/dev/tenstorrent/1`, `11×8 = 88` cores, PCIe Gen3×4) after Cycle 3 optimizations (`data/bench_final_{1k,2k,4k}.csv`, `data/kernels_final.csv`).
+
+---
+
+## 1. End-to-End 5-Expert Ensemble Batch Scaling (CPU vs e150 vs e75 vs Dual 196-Core)
+
+| Batch Size | Backend Mode | Latency (ms) | Throughput (flows/s) | Speedup vs CPU | Precision | Recall | F1 | AUROC | FPR | PCC vs CPU | Agreement | Board Power | Energy (mJ / 10k flows) | PCIe AER Δ |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|
+| **1,000** | `cpu_fp32` (AVX2) | `85.37` | `11,714` | `1.00×` | `0.9950` | `1.0000` | `0.9975` | `1.0000` | `0.33%` | `1.000000` | `100.0%` | — | — | `0` |
+| **1,000** | `grayskull_e150_solo` (108c) | `10.57` | `94,609` | `8.08×` | `0.9975` | `1.0000` | `0.9988` | `1.0000` | `0.17%` | `0.999467` | `99.90%` | `43.0 W` (`27.4°C`) | `4,545` | `0` |
+| **1,000** | `grayskull_e75_solo` (88c) | `11.17` | `89,503` | `7.64×` | `0.9975` | `1.0000` | `0.9988` | `1.0000` | `0.17%` | `0.999467` | `99.90%` | **`26.0 W`** (`36.0°C`) | **`2,905`** | `0` |
+| **1,000** | **`grayskull_dual_196c`** (58/42) | **`9.93`** | **`100,689`** | **`8.60×`** | `0.9975` | `1.0000` | `0.9988` | `1.0000` | `0.17%` | `0.999467` | `99.90%` | `43+26 W` | `6,853` | `0` |
+| **1,998** | `cpu_fp32` (AVX2) | `184.06` | `10,855` | `1.00×` | `0.9938` | `1.0000` | `0.9969` | `1.0000` | `0.42%` | `1.000000` | `100.0%` | — | — | `0` |
+| **1,998** | `grayskull_e150_solo` (108c) | `18.77` | `106,439` | `9.81×` | `0.9963` | `1.0000` | `0.9981` | `1.0000` | `0.25%` | `0.999472` | `99.90%` | `43.0 W` (`29.7°C`) | `4,040` | `0` |
+| **1,998** | `grayskull_e75_solo` (88c) | `20.48` | `97,575` | `8.99×` | `0.9963` | `1.0000` | `0.9981` | `1.0000` | `0.25%` | `0.999472` | `99.90%` | **`26.0 W`** (`37.8°C`) | **`2,665`** | `0` |
+| **1,998** | **`grayskull_dual_196c`** (58/42) | **`18.21`** | **`109,731`** | **`10.11×`** | `0.9963` | `1.0000` | `0.9981` | `1.0000` | `0.25%` | `0.999472` | `99.90%` | `44+27 W` | `6,470` | `0` |
+| **3,998** | `cpu_fp32` (AVX2) | `368.41` | `10,852` | `1.00×` | `0.9864` | `1.0000` | `0.9932` | `1.0000` | `0.92%` | `1.000000` | `100.0%` | — | — | `0` |
+| **3,998** | `grayskull_e150_solo` (108c) | `36.68` | `108,996` | `10.04×` | `0.9852` | `1.0000` | `0.9925` | `1.0000` | `1.00%` | `0.998161` | `99.85%` | `44.0 W` (`30.1°C`) | `4,037` | `0` |
+| **3,998** | `grayskull_e75_solo` (88c) | `40.46` | `98,811` | `9.11×` | `0.9852` | `1.0000` | `0.9925` | `1.0000` | `1.00%` | `0.998161` | `99.85%` | **`27.0 W`** (`38.5°C`) | **`2,732`** | `0` |
+| **3,998** | **`grayskull_dual_196c`** (58/42) | **`32.44`** | **`123,249`** | **`11.36×`** | `0.9852` | `1.0000` | `0.9925` | `1.0000` | `1.00%` | `0.998161` | `99.85%` | `45+27 W` | `5,842` | `0` |
+
+---
+
+## 2. Custom Bare-Metal RISC-V Tensix Fused L1 Kernel Micro-Benchmarks
+
+| Custom RISC-V Kernel | Card | Tensor Shape | Cores | Unfused `ttnn` (µs) | **Fused L1 RISC-V (µs)** | **Speedup** | PCC Output 1 | PCC Output 2 |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| **`Fused-L1-LIF`** | Grayskull `e150` | `512 × 256` | `108 / 108` | `87.0` | **`38.5`** | **`2.26×`** | `0.997080` | `0.997997` |
+| **`Fused-L1-LSM`** | Grayskull `e150` | `512 × 256` | `108 / 108` | `94.8` | **`34.5`** | **`2.75×`** | `0.997774` | `0.988858` |
+| **`Fused-L1-HDC-Bipolar`** | Grayskull `e150` | `512 × 2048` | `108 / 108` | `287.2` | **`138.6`** | **`2.07×`** | **`1.000000`** | **`1.000000`** |
+| **`Fused-L1-LIF`** | Grayskull `e75` | `512 × 256` | `88 / 88` | `96.5` | **`45.7`** | **`2.11×`** | `0.997080` | `0.997997` |
+| **`Fused-L1-LSM`** | Grayskull `e75` | `512 × 256` | `88 / 88` | `100.5` | **`42.4`** | **`2.37×`** | `0.997774` | `0.988858` |
+| **`Fused-L1-HDC-Bipolar`** | Grayskull `e75` | `512 × 2048` | `88 / 88` | `350.8` | **`169.1`** | **`2.07×`** | **`1.000000`** | **`1.000000`** |
+
+---
+
+## 3. Compiled Hot-Path DPI, Sanitizer & Security Verification Summary
+- **C++20 Wire-Format DPI + Flow Ingestion:** `420.8 kPkts/s` (single-threaded)
+- **Rust (`#![forbid(unsafe_code)]`) Wire-Frame Fuzzer (`tt-neuro-ctl fuzz`):** `25,000` hostile frames in `7.82 ms` (**`3.20 M pkts/s`**, `0` panics, `0` unsafe)
+- **ASan + UBSan Unit & Integration Suite (`make test-asan`):** `14/14 PASS`, `0` leaks, `0` undefined behavior
+- **Rust Cargo Workspace Tests (`cargo test`):** `3/3 PASS`, `0` compiler warnings
+- **Built-in Security & Fuzzing Audit (`tt-neuro-netsec audit`):** `7/7 PASS`
+- **Adversarial Red-Team 7-Probe Suite (`redteam_audit`):** `100.0%` (400/400) 10-class Family-ID, `100.0%` detection on all hard evasion probes (jittered C2, stealth Type-A DNS tunnel, distributed 16-bot scan, tiny-packet 443 covert channel), `0.0%` FPR on OOD benign 4K/CDN burst storm, `+0.0000` drift on 13% slow-drift poisoning.

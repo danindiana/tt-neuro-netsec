@@ -1,0 +1,29 @@
+# Build artifacts
+bin/
+lib/
+*.o
+*.a
+*.so
+*.out
+build/
+dist/
+rust/target/
+
+# Generated runtime logs & temporary captures
+*.log
+*.tmp
+/tmp/
+data/*.pcap
+models/*.ttneuro
+!models/.gitkeep
+!data/.gitkeep
+
+# Python caches
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# OS / Editor
+.DS_Store
+.vscode/
+*.swp

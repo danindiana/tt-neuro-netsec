@@ -1,0 +1,13 @@
+[package]
+name = "tt-neuro-orchestrator"
+version = "1.0.0"
+edition = "2021"
+description = "Compiled Rust real-time streaming orchestrator, Prometheus metrics exporter & C-ABI bridge for tt-neuro-netsec"
+license = "MIT"
+
+[[bin]]
+name = "tt-neuro-ctl"
+path = "src/main.rs"
+
+[dependencies]
+tt-neuro-dpi = { path = "../tt-neuro-dpi" }

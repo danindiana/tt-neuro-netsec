@@ -1,0 +1,4 @@
+flowchart LR
+    C0["Cycle 0: Initial Bring-Up\n27.8k flows/s | PCC=0.9844\nDual CreateDevices Bug\nNon-contiguous CB16/17"] --> C1["Cycle 1: Silicon Optimization\n99.2k flows/s (3.57x!)\nPCC=0.9994 | 3 Fused L1 Kernels\nPersistent Scratch + Cached Progs"]
+    C1 --> C2["Cycle 2: Red-Team Evasion Audit\nCaught Missing ack_cnt Bug!\nFamily-ID: 77.5% -> 100.0%\nOOD CDN Burst FPR: 100% -> 0.0%\n13% Poisoning Drift: +0.04 -> 0.00"]
+    C2 --> C3["Cycle 3: Counter-Audit & 196-Core Scale\nClosed Tiny-Pkt 443 Bypass (100% Det)\n58/42 Dual-Card -> 123.2k flows/s (11.36x)\nRust 3.20M pkts/s Fuzz | 0 ASan/UBSan\n0 PCIe AER | Validated curl | sh"]

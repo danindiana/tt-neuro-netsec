@@ -1,0 +1,71 @@
+#ifndef TT_NEURO_CAPI_H
+#define TT_NEURO_CAPI_H
+
+#include <stdint.h>
+#include <stddef.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct tt_neuro_ctx tt_neuro_ctx_t;
+
+typedef struct {
+    uint64_t flow_id;
+    uint8_t  ip_version;
+    uint8_t  proto;
+    uint16_t src_port;
+    uint16_t dst_port;
+    uint8_t  src_ip[16];
+    uint8_t  dst_ip[16];
+    uint8_t  is_anomaly;
+    uint8_t  predicted_class;
+    float    anomaly_prob;
+    float    p_snn;
+    float    p_lsm;
+    float    p_ae;
+    float    p_hdc;
+    float    p_dpi;
+    uint32_t top_feat_idx[3];
+} tt_neuro_verdict_c;
+
+typedef struct {
+    int32_t  dev_id;
+    double   temp_c;
+    double   power_w;
+    double   aiclk_mhz;
+    uint64_t aer_total;
+    char     board_type[64];
+} tt_neuro_telemetry_c;
+
+/* Lifecycle */
+tt_neuro_ctx_t* tt_neuro_create(void);
+void            tt_neuro_destroy(tt_neuro_ctx_t* ctx);
+
+/* Model load / quick synthetic train */
+int tt_neuro_load_model(tt_neuro_ctx_t* ctx, const char* model_path);
+int tt_neuro_train_synthetic(tt_neuro_ctx_t* ctx, uint32_t benign_flows, uint32_t epochs, uint64_t seed);
+int tt_neuro_save_model(tt_neuro_ctx_t* ctx, const char* model_path);
+
+/* Enable Tenstorrent Grayskull silicon backend (if compiled with TT_METAL_ENABLED) */
+int tt_neuro_enable_grayskull(tt_neuro_ctx_t* ctx, int primary_dev, int enable_dual, const char* kernel_dir);
+
+/* Packet ingestion -> flow evaluation */
+int tt_neuro_ingest_ethernet(tt_neuro_ctx_t* ctx, const uint8_t* frame, size_t len, double ts_sec);
+size_t tt_neuro_flush_and_evaluate(tt_neuro_ctx_t* ctx, tt_neuro_verdict_c* out_buf, size_t max_out);
+
+/* Evaluate raw 64-D feature matrix directly (B rows x 64 floats) */
+size_t tt_neuro_evaluate_features(tt_neuro_ctx_t* ctx, const float* features_bx64, size_t batch_size,
+                                  tt_neuro_verdict_c* out_buf, size_t max_out);
+
+/* Hardware telemetry query */
+int tt_neuro_read_telemetry(int dev_id, tt_neuro_telemetry_c* out);
+const char* tt_neuro_class_name(uint8_t cls_id);
+const char* tt_neuro_feature_name(uint32_t feat_idx);
+const char* tt_neuro_version(void);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* TT_NEURO_CAPI_H */

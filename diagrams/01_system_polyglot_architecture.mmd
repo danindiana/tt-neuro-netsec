@@ -1,0 +1,12 @@
+flowchart LR
+    NET["Wire NIC / AF_PACKET / .pcap"] --> RDPI["Rust Crate: tt-neuro-dpi\n(#![forbid(unsafe_code)] Zero-Copy DPI)\n3.20M pkts/s fuzzed"]
+    RDPI --> RCTL["Rust Orchestrator: tt-neuro-ctl\nStreaming Pipeline + Prometheus /metrics\nJSONL / CEF Alert Router"]
+    RCTL -- "C99 ABI (libtt_neuro_capi.so)" --> CFLOW["C++20 libnetsec_flow.a\nDoS-Safe LRU Flow Table\n64-D + 8-Step Temporal Windows"]
+    NET --> CDPI["C++20 libnetsec_dpi.a\n421 kPkts/s L2-L7 DPI + PCAP"]
+    CDPI --> CFLOW
+    CFLOW --> CNEURO["C++20 libnetsec_neuro.a\n5-Expert Neuromorphic Ensemble\n+ CUSUM Bounded Homeostasis"]
+    CNEURO --> CTT["C++20 libnetsec_tt.a (tt-metal v0.55.0)\nDual Grayskull 196-Core Engine"]
+    CTT --> E150["Grayskull e150 (108c, Gen4x16)\n58% Slice + Custom RISC-V Kernels"]
+    CTT --> E75["Grayskull e75 (88c, 26-27W)\n42% Slice + Custom RISC-V Kernels"]
+    E150 --> OUT["Alerts: TUI / JSONL / CEF / SARIF\n+ Lock-Free Sysfs Telemetry"]
+    E75 --> OUT
