@@ -56,8 +56,12 @@ uint64_t tt_neuro_ingest_demo_wave(tt_neuro_ctx_t* ctx, uint32_t benign_flows, u
 uint64_t tt_neuro_ingest_benign_burst(tt_neuro_ctx_t* ctx, uint32_t burst_flows, uint64_t seed);
 size_t tt_neuro_flush_and_evaluate(tt_neuro_ctx_t* ctx, tt_neuro_verdict_c* out_buf, size_t max_out);
 
-/* Live state queries (CUSUM homeostasis & silicon backend) */
+/* Live state queries & interactive controls (CUSUM homeostasis, threshold, live calibration) */
 int tt_neuro_get_homeostasis(tt_neuro_ctx_t* ctx, float* theta_out, int* frozen_out);
+int tt_neuro_set_threshold(tt_neuro_ctx_t* ctx, float theta);
+int tt_neuro_calibrate_live(tt_neuro_ctx_t* ctx, const char* iface, double duration_sec,
+                            uint32_t workers, const char* save_path,
+                            uint32_t* out_flows, float* out_theta);
 int tt_neuro_is_grayskull_active(tt_neuro_ctx_t* ctx);
 int tt_neuro_backend_describe(tt_neuro_ctx_t* ctx, char* buf, size_t buf_len);
 

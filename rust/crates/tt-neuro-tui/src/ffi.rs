@@ -105,6 +105,16 @@ extern "C" {
     fn tt_neuro_ingest_benign_burst(ctx: *mut TtNeuroCtx, burst_flows: u32, seed: u64) -> u64;
     fn tt_neuro_flush_and_evaluate(ctx: *mut TtNeuroCtx, out: *mut TtNeuroVerdictC, max_out: usize) -> usize;
     fn tt_neuro_get_homeostasis(ctx: *mut TtNeuroCtx, theta_out: *mut f32, frozen_out: *mut c_int) -> c_int;
+    fn tt_neuro_set_threshold(ctx: *mut TtNeuroCtx, theta: f32) -> c_int;
+    fn tt_neuro_calibrate_live(
+        ctx: *mut TtNeuroCtx,
+        iface: *const c_char,
+        duration_sec: f64,
+        workers: u32,
+        save_path: *const c_char,
+        out_flows: *mut u32,
+        out_theta: *mut f32,
+    ) -> c_int;
     fn tt_neuro_is_grayskull_active(ctx: *mut TtNeuroCtx) -> c_int;
     fn tt_neuro_backend_describe(ctx: *mut TtNeuroCtx, buf: *mut c_char, buf_len: usize) -> c_int;
     fn tt_neuro_read_telemetry(dev_id: c_int, out: *mut TtNeuroTelemetryC) -> c_int;
@@ -257,6 +267,47 @@ impl NeuroEngine {
         let mut frozen: c_int = 0;
         unsafe { tt_neuro_get_homeostasis(self.ctx, &mut theta, &mut frozen) };
         (theta, frozen != 0)
+    }
+
+    pub fn set_threshold(&mut self, theta: f32) -> (f32, bool) {
+        unsafe { tt_neuro_set_threshold(self.ctx, theta) };
+        self.homeostasis()
+    }
+
+    pub fn calibrate_live(
+        &mut self,
+        iface: Option<&str>,
+        duration_sec: f64,
+        workers: u32,
+        save_path: Option<&str>,
+    ) -> Result<(u32, f32)> {
+        let ci = match iface {
+            Some(s) => Some(CString::new(s)?),
+            None => None,
+        };
+        let cs = match save_path {
+            Some(s) => Some(CString::new(s)?),
+            None => None,
+        };
+        let mut flows: u32 = 0;
+        let mut theta: f32 = 0.52;
+        let rc = unsafe {
+            tt_neuro_calibrate_live(
+                self.ctx,
+                ci.as_ref().map_or(std::ptr::null(), |c| c.as_ptr()),
+                duration_sec,
+                workers,
+                cs.as_ref().map_or(std::ptr::null(), |c| c.as_ptr()),
+                &mut flows,
+                &mut theta,
+            )
+        };
+        match rc {
+            0 => Ok((flows, theta)),
+            1 => bail!("Captured only {flows} LAN flows (< 8 min) — generate some traffic and press [c] again"),
+            -2 => bail!("Live NIC calibration requires CAP_NET_RAW or sudo"),
+            _ => bail!("Calibration failed (rc={rc})"),
+        }
     }
 
     pub fn ingest_ethernet(&mut self, frame: &[u8], ts_sec: f64) {

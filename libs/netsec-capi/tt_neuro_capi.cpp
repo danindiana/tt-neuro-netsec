@@ -167,6 +167,67 @@ int tt_neuro_get_homeostasis(tt_neuro_ctx_t* ctx, float* theta_out, int* frozen_
     return 0;
 }
 
+int tt_neuro_set_threshold(tt_neuro_ctx_t* ctx, float theta) {
+    if (!ctx) return -1;
+    ctx->ensemble.set_threshold(theta);
+    return 0;
+}
+
+int tt_neuro_calibrate_live(tt_neuro_ctx_t* ctx, const char* iface, double duration_sec,
+                            uint32_t workers, const char* save_path,
+                            uint32_t* out_flows, float* out_theta) {
+    if (!ctx) return -1;
+    try {
+        std::vector<netsec::FlowFeatureRecord> flows;
+        if (iface && *iface) {
+            netsec::TPacketV3Config cfg;
+            cfg.iface         = iface;
+            cfg.num_workers   = std::clamp(workers, 1u, 16u);
+            cfg.retire_tov_ms = 15;
+            cfg.rx_only       = true;
+            netsec::FlowEngine cal_fe;
+            std::mutex mu;
+            std::atomic<bool> stop{false};
+            auto st = netsec::TPacketV3Capture::capture(
+                cfg, std::clamp(duration_sec, 0.5, 30.0), 16000, stop,
+                [&](uint32_t, double ts, const uint8_t* frame, uint32_t cap, uint32_t wire) {
+                    auto pp = netsec::parse_ethernet_packet(frame, cap, wire, ts);
+                    std::lock_guard<std::mutex> lk(mu);
+                    cal_fe.ingest(pp, netsec::AttackClass::Benign);
+                });
+            if (!st.error_msg.empty()) return st.permission_error ? -2 : -3;
+            flows = cal_fe.flush_all();
+            if (out_flows) *out_flows = static_cast<uint32_t>(flows.size());
+            if (flows.size() < 8) return 1; // Not enough real LAN flows captured in window
+            // Bootstrap small live LAN captures up to >= 48 flows for stable 5-expert calibration
+            size_t orig_n = flows.size();
+            while (flows.size() < 48) {
+                flows.push_back(flows[flows.size() % orig_n]);
+            }
+        } else {
+            netsec::SyntheticTrafficGenerator gen(2026);
+            auto pkts = gen.generate_dataset(600, 0, false);
+            flows = netsec::SyntheticTrafficGenerator::packets_to_flows(pkts);
+            if (out_flows) *out_flows = static_cast<uint32_t>(flows.size());
+        }
+
+        ctx->ensemble.train_on_benign(flows, 40, 2026, false);
+        if (ctx->use_tt && ctx->tt_backend.is_ready()) {
+            ctx->tt_backend.upload_weights(ctx->ensemble.weights());
+        }
+        if (save_path && *save_path) {
+            std::filesystem::path sp(save_path);
+            if (sp.has_parent_path()) std::filesystem::create_directories(sp.parent_path());
+            ctx->ensemble.save_model(save_path);
+        }
+        ctx->flow_engine.reset();
+        if (out_theta) *out_theta = ctx->ensemble.homeostasis().threshold();
+        return 0;
+    } catch (...) {
+        return -4;
+    }
+}
+
 int tt_neuro_is_grayskull_active(tt_neuro_ctx_t* ctx) {
     if (!ctx) return 0;
     return (ctx->use_tt && ctx->tt_backend.is_ready()) ? 1 : 0;
@@ -184,7 +245,7 @@ int tt_neuro_backend_describe(tt_neuro_ctx_t* ctx, char* buf, size_t buf_len) {
 size_t tt_neuro_flush_and_evaluate(tt_neuro_ctx_t* ctx, tt_neuro_verdict_c* out_buf, size_t max_out) {
     if (!ctx || !out_buf || max_out == 0) return 0;
     auto flows = ctx->flow_engine.flush_all();
-    ctx->flow_engine.reset();
+    ctx->flow_engine.flush_flows_only();
     auto verdicts = ctx->use_tt
         ? ctx->tt_backend.evaluate_batch(ctx->ensemble, flows, nullptr, true)
         : ctx->ensemble.evaluate_batch_cpu(flows, false, true);

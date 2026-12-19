@@ -459,6 +459,50 @@ impl App {
         };
     }
 
+    /// Press '[' / ']' -> lower / raise anomaly threshold theta live (0.10 .. 0.95)
+    pub fn adjust_threshold(&mut self, delta: f32) {
+        let target = (self.homeostasis_theta + delta).clamp(0.10, 0.95);
+        let (theta, frozen) = self.engine.set_threshold(target);
+        self.homeostasis_theta = theta;
+        self.homeostasis_frozen = frozen;
+        self.status_banner = format!(
+            "Anomaly threshold θ = {:.2} ({}) — press '[' / ']' to tune",
+            self.homeostasis_theta,
+            if delta > 0.0 { "stricter / fewer FPs" } else { "more sensitive" }
+        );
+    }
+
+    /// Press 'c' -> quick live LAN calibration (4s TPACKET_V3 on --iface, or 600-flow baseline in sim mode)
+    pub fn quick_calibrate(&mut self) {
+        let t0 = Instant::now();
+        let iface = self.iface_name.clone();
+        let save_path = if iface.is_some() {
+            Some("models/lan_calibrated.ttneuro")
+        } else {
+            None
+        };
+        match self.engine.calibrate_live(iface.as_deref(), 4.0, self.fanout_workers, save_path) {
+            Ok((flows, theta)) => {
+                self.homeostasis_theta = theta;
+                self.homeostasis_frozen = false;
+                self.reset_stats();
+                let ms = t0.elapsed().as_secs_f64() * 1000.0;
+                if let Some(ifn) = iface {
+                    self.status_banner = format!(
+                        "[CALIBRATED LAN {ifn}] Learned {flows} live flows -> θ={theta:.3} ({ms:.0}ms) | Saved models/lan_calibrated.ttneuro"
+                    );
+                } else {
+                    self.status_banner = format!(
+                        "[CALIBRATED BASELINE] Recalibrated 5 experts on {flows} benign flows -> θ={theta:.3} ({ms:.0}ms)"
+                    );
+                }
+            }
+            Err(e) => {
+                self.status_banner = format!("[CALIBRATE] {e}");
+            }
+        }
+    }
+
     pub fn update_hz(&self) -> f64 {
         1000.0 / (self.tick_interval_ms.max(1) as f64)
     }

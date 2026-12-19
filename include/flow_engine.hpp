@@ -282,6 +282,20 @@ public:
         evicted_flows_ = 0;
     }
 
+    // Flush active flow & host micro-batch state while retaining the rolling JA3 population prior
+    void flush_flows_only() {
+        lru_list_.clear();
+        flows_.clear();
+        hosts_.clear();
+        if (total_ja3_seen_ > 65536) {
+            total_ja3_seen_ = 0;
+            for (auto& kv : ja3_freq_) {
+                kv.second = std::max<uint32_t>(1, kv.second / 2);
+                total_ja3_seen_ += kv.second;
+            }
+        }
+    }
+
     size_t active_flow_count() const { return flows_.size(); }
     uint64_t evicted_flow_count() const { return evicted_flows_; }
 
@@ -493,12 +507,19 @@ public:
             src_syn_rate = hit->second.syn_rate();
         }
 
-        // JA3 rarity score: 1 - freq/total (0 if no TLS)
+        // JA3 rarity score with small-batch empirical-Bayes smoothing (prevents cold-start FP spikes)
         float ja3_rarity = 0.0f;
         if (f.tls_ch_cnt > 0 && total_ja3_seen_ > 0) {
             auto jit = ja3_freq_.find(f.tls_ja3_hash);
             double freq = (jit != ja3_freq_.end()) ? static_cast<double>(jit->second) : 1.0;
-            ja3_rarity = static_cast<float>(std::clamp(1.0 - freq / std::max<double>(10.0, total_ja3_seen_), 0.0, 1.0));
+            double raw_r = std::clamp(1.0 - freq / std::max<double>(10.0, total_ja3_seen_), 0.0, 1.0);
+            if (total_ja3_seen_ < 40) {
+                // Shrink small-window JA3 estimates smoothly toward benign population prior (0.75)
+                double alpha = static_cast<double>(total_ja3_seen_) / 40.0;
+                ja3_rarity = static_cast<float>(alpha * raw_r + (1.0 - alpha) * 0.75);
+            } else {
+                ja3_rarity = static_cast<float>(raw_r);
+            }
         }
 
         auto& x = rec.features;

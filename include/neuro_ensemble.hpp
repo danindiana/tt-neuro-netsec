@@ -445,7 +445,17 @@ public:
     }
 
     float threshold() const { return cur_theta_; }
+    float base_threshold() const { return base_theta_; }
     bool  is_frozen() const { return frozen_; }
+
+    void set_manual_threshold(float th) {
+        float c = std::clamp(th, 0.10f, 0.95f);
+        base_theta_   = c;
+        cur_theta_    = c;
+        cusum_excess_ = 0.0f;
+        consec_elev_  = 0;
+        frozen_       = false;
+    }
 
     // Dual-timescale security invariant: freezes on burst (>12%) OR sustained elevation (>5% CUSUM)
     void observe_batch(float batch_alert_rate) {
@@ -542,6 +552,10 @@ public:
     const NeuroEnsembleWeights& weights() const { return w_; }
     NeuroEnsembleWeights& weights_mut() { return w_; }
     const BoundedHomeostasis& homeostasis() const { return homeostasis_; }
+    void set_threshold(float th) {
+        homeostasis_.set_manual_threshold(th);
+        w_.base_threshold = homeostasis_.base_threshold();
+    }
 
     void load_model(const std::string& path) {
         w_.load(path);

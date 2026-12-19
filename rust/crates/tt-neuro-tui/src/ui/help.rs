@@ -116,6 +116,17 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
             )),
         ]),
         Line::from(vec![
+            Span::styled("  [ / ] ", Style::default().fg(th.warn).add_modifier(Modifier::BOLD)),
+            Span::raw(format!(
+                "Tune anomaly threshold θ live (active: {:.2}, range 0.10..0.95)",
+                app.homeostasis_theta
+            )),
+        ]),
+        Line::from(vec![
+            Span::styled("  [c] ", Style::default().fg(th.ok).add_modifier(Modifier::BOLD)),
+            Span::raw("Quick live LAN / baseline calibration (4s TPACKET_V3 on --iface, saves .ttneuro)"),
+        ]),
+        Line::from(vec![
             Span::styled("  [e] ", Style::default().fg(th.accent).add_modifier(Modifier::BOLD)),
             Span::raw(format!("Export filtered alerts -> {}", app.export_path)),
         ]),

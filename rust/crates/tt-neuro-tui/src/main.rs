@@ -201,6 +201,17 @@ fn main() -> Result<()> {
                         KeyCode::Char('e') => app.export_alerts_jsonl(),
                         KeyCode::Char('t') => app.cycle_theme(),
                         KeyCode::Char('s') => app.toggle_sim_attacks(),
+                        KeyCode::Char('[') => app.adjust_threshold(-0.02),
+                        KeyCode::Char(']') => app.adjust_threshold(0.02),
+                        KeyCode::Char('c') => {
+                            app.status_banner = if let Some(ref ifn) = app.iface_name {
+                                format!("Calibrating 5 experts on live LAN ({ifn}, 4.0s TPACKET_V3)...")
+                            } else {
+                                "Recalibrating 5 experts on 600-flow benign baseline...".to_string()
+                            };
+                            let _ = terminal.draw(|f| ui::draw(f, &app));
+                            app.quick_calibrate();
+                        }
                         KeyCode::Char('+') | KeyCode::Char('=') => app.speed_up(),
                         KeyCode::Char('-') | KeyCode::Char('_') => app.speed_down(),
                         KeyCode::Char('r') => app.reset_stats(),
@@ -320,17 +331,26 @@ mod tests {
         }
         assert_eq!(app.tick_interval_ms, 3000);
 
-        // Toggle auto attack simulation off -> benign-only ticks
+        // Toggle auto attack simulation off -> benign-only ticks (verify low small-batch FPR!)
         assert!(app.sim_attacks);
         app.toggle_sim_attacks();
         assert!(!app.sim_attacks);
         app.reset_stats();
-        for _ in 0..4 {
+        for _ in 0..6 {
             app.step_tick(false);
         }
-        // Only benign flows generated (no simulated attack wave injected)
-        assert!(app.total_flows > 0);
-        assert!(app.total_alerts <= 5, "Unexpected alerts with sim_attacks=false: {}", app.total_alerts);
+        assert!(app.total_flows >= 200);
+        let fpr = (app.total_alerts as f64) / (app.total_flows as f64);
+        assert!(fpr < 0.03, "Benign-only FPR too high: {:.2}% ({}/{})", fpr * 100.0, app.total_alerts, app.total_flows);
+
+        // Live threshold tuning '[' / ']' & '[c]' quick baseline calibration
+        let t0 = app.homeostasis_theta;
+        app.adjust_threshold(0.10);
+        assert!((app.homeostasis_theta - (t0 + 0.10)).abs() < 0.01);
+        app.adjust_threshold(-0.10);
+        assert!((app.homeostasis_theta - t0).abs() < 0.01);
+        app.quick_calibrate();
+        assert!(!app.homeostasis_frozen);
     }
 
     #[test]

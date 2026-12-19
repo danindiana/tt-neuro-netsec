@@ -116,6 +116,8 @@ tt-neuro-tui --export-svg screenshots/
 | `x` | Inject live 10-class cyber-attack wave (triggers CUSUM homeostasis freeze) |
 | `b` | Inject 40 OOD benign 4K/CDN burst flows (verify `0.0%` FPR live) |
 | `s` | Toggle automatic attack/anomaly simulation **ON / OFF** (also `--no-sim-attacks` CLI flag) |
+| `[` / `]` | Lower / raise live anomaly threshold `θ` (`0.10` .. `0.95`, ±`0.02` steps) |
+| `c` | Quick live LAN / baseline recalibration (`4s` `TPACKET_V3` on `--iface`, uploads to Grayskull & saves `models/lan_calibrated.ttneuro`) |
 | `e` | Export currently filtered alerts to JSONL (`--export-jsonl`) |
 | `t` | Cycle color theme (`Tenstorrent` / `Cyberpunk` / `Phosphor` / `Dracula` / `Nord`) |
 | `+` / `-` | Increase / decrease live update speed (`50 ms` .. `3000 ms`, `20.0 Hz` .. `0.3 Hz`) |

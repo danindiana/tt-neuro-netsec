@@ -88,6 +88,7 @@ public:
     bool is_dual_card() const { return false; }
     std::string describe() const { return "CPU-only build (compile with 'make tt' for Tenstorrent Grayskull)"; }
     bool init(const NeuroEnsembleWeights&, int = 0, bool = false, const std::string& = "kernels") { return false; }
+    void upload_weights(const NeuroEnsembleWeights&) {}
     std::vector<FlowVerdict> evaluate_batch(NeuroEnsembleEngine& eng,
                                             const std::vector<FlowFeatureRecord>& batch,
                                             BackendRunStats* stats = nullptr,
