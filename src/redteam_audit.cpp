@@ -279,5 +279,56 @@ int main() {
                   << det << "/" << v.size() << " (" << (100.0 * det / v.size()) << "%)\n";
     }
 
+    // ------------------------------------------------------------------------
+    // Probe 8: Native IPv6 + 802.1Q VLAN Cyber Attacks (IPv6 SYN Flood & ICMPv6 Covert)
+    // ------------------------------------------------------------------------
+    {
+        auto mk_vlan_ipv6 = [&](uint8_t next_hdr, uint16_t sp, uint16_t dp, uint8_t tcp_fl,
+                                const std::vector<uint8_t>& pay, uint8_t flow_idx) {
+            size_t l4_sz = (next_hdr == 6) ? 20 : 8;
+            std::vector<uint8_t> f(14 + 4 + 40 + l4_sz + pay.size(), 0);
+            wr_be16(f, 12, 0x8100); // 802.1Q VLAN
+            wr_be16(f, 14, 100);    // VLAN 100
+            wr_be16(f, 16, 0x86DD); // IPv6
+            f[18] = 0x60;           // Version 6
+            wr_be16(f, 22, static_cast<uint16_t>(l4_sz + pay.size()));
+            f[24] = next_hdr;
+            f[25] = 64;
+            // src = 2001:db8::flow_idx, dst = fd00::1
+            f[26] = 0x20; f[27] = 0x01; f[28] = 0x0d; f[29] = 0xb8; f[41] = flow_idx;
+            f[42] = 0xfd; f[57] = 0x01;
+            size_t o = 58;
+            if (next_hdr == 6) {
+                wr_be16(f, o, sp); wr_be16(f, o + 2, dp);
+                f[o + 12] = 0x50; f[o + 13] = tcp_fl; wr_be16(f, o + 14, 1024);
+            } else {
+                f[o] = 128; f[o + 1] = 0; // ICMPv6 Echo Request
+            }
+            if (!pay.empty()) std::memcpy(&f[o + l4_sz], pay.data(), pay.size());
+            return f;
+        };
+
+        std::vector<WirePacket> pkts;
+        double t = 1797725000.0;
+        for (uint8_t i = 1; i <= 20; ++i) {
+            // 20 IPv6 VLAN SYN Flood flows
+            for (int k = 0; k < 20; ++k) {
+                pkts.push_back({t, AttackClass::SynFlood, mk_vlan_ipv6(6, 51000 + i, 443, 0x02, {}, i)});
+                t += 0.0005;
+            }
+            // 20 IPv6 VLAN ICMPv6 Covert Tunnel flows (800B encrypted payloads)
+            for (int k = 0; k < 10; ++k) {
+                pkts.push_back({t, AttackClass::IcmpCovertTunnel, mk_vlan_ipv6(58, 0, 0, 0, rbytes(800), static_cast<uint8_t>(100 + i))});
+                t += 0.03;
+            }
+        }
+        auto flows = SyntheticTrafficGenerator::packets_to_flows(pkts);
+        auto v = eng.evaluate_batch_cpu(flows);
+        uint32_t det = 0;
+        for (const auto& x : v) if (x.is_anomaly) ++det;
+        std::cout << "[Probe 8] Native IPv6 + 802.1Q VLAN Attacks (SYN6 + ICMPv6):       Detect="
+                  << det << "/" << v.size() << " (" << (100.0 * det / v.size()) << "%)\n";
+    }
+
     return 0;
 }

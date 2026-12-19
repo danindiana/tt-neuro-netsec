@@ -133,12 +133,14 @@ class TTGrayskullBackend {
         std::optional<Tensor> v1_a, v1_b, s1_out;
         std::optional<Tensor> v2_a, v2_b, s2_out;
         std::optional<Tensor> hv_bip;
+        std::optional<Tensor> ae_sqerr_out;
         std::optional<Tensor> lsm_u_a, lsm_u_b, lsm_s_a, lsm_s_b;
 
         std::unique_ptr<CachedProg> prog_lif1;
         std::unique_ptr<CachedProg> prog_lif2;
         std::unique_ptr<CachedProg> prog_lsm;
         std::unique_ptr<CachedProg> prog_hdc;
+        std::unique_ptr<CachedProg> prog_ae_sq;
 
         void release() {
             auto drop = [](std::optional<Tensor>& t) {
@@ -148,9 +150,9 @@ class TTGrayskullBackend {
             drop(zero_snn1); drop(zero_snn2); drop(zero_lsm);
             drop(v1_a); drop(v1_b); drop(s1_out);
             drop(v2_a); drop(v2_b); drop(s2_out);
-            drop(hv_bip);
+            drop(hv_bip); drop(ae_sqerr_out);
             drop(lsm_u_a); drop(lsm_u_b); drop(lsm_s_a); drop(lsm_s_b);
-            prog_lif1.reset(); prog_lif2.reset(); prog_lsm.reset(); prog_hdc.reset();
+            prog_lif1.reset(); prog_lif2.reset(); prog_lsm.reset(); prog_hdc.reset(); prog_ae_sq.reset();
         }
         ~BatchScratch() { release(); }
     };
@@ -160,7 +162,7 @@ class TTGrayskullBackend {
         IDevice* dev = nullptr;
         int      dev_id = -1;
         std::optional<Tensor> d_snn_w1, d_snn_beta1, d_snn_w2, d_snn_beta2;
-        std::optional<Tensor> d_ae_w1, d_ae_w2, d_ae_w3, d_ae_w4;
+        std::optional<Tensor> d_ae_w1, d_ae_w2, d_ae_w3, d_ae_w4, d_ae_invsd;
         std::optional<Tensor> d_hdc_proj, d_hdc_protos;
         std::optional<Tensor> d_lsm_w_in, d_lsm_w_res, d_lsm_w_read;
         std::unordered_map<uint32_t, std::unique_ptr<BatchScratch>> scratch_cache;
@@ -171,7 +173,7 @@ class TTGrayskullBackend {
                 if (t.has_value()) { try { t->deallocate(true); } catch (...) {} t.reset(); }
             };
             drop(d_snn_w1); drop(d_snn_beta1); drop(d_snn_w2); drop(d_snn_beta2);
-            drop(d_ae_w1);  drop(d_ae_w2);     drop(d_ae_w3);  drop(d_ae_w4);
+            drop(d_ae_w1);  drop(d_ae_w2);     drop(d_ae_w3);  drop(d_ae_w4); drop(d_ae_invsd);
             drop(d_hdc_proj); drop(d_hdc_protos);
             drop(d_lsm_w_in); drop(d_lsm_w_res); drop(d_lsm_w_read);
         }
@@ -187,7 +189,7 @@ class TTGrayskullBackend {
         std::vector<float> X_last;
         std::optional<Tensor> snn_avg_rates;
         std::optional<Tensor> lsm_x_pred;
-        std::optional<Tensor> ae_xhat;
+        const Tensor*         ae_sqerr_ptr = nullptr; // lives in BatchScratch!
         std::optional<Tensor> hdc_sims;
         std::optional<Tensor> x_agg_dev;
         std::vector<Tensor>   x_t_dev;
@@ -196,7 +198,8 @@ class TTGrayskullBackend {
             auto drop = [](std::optional<Tensor>& t) {
                 if (t.has_value()) { try { t->deallocate(true); } catch (...) {} t.reset(); }
             };
-            drop(snn_avg_rates); drop(lsm_x_pred); drop(ae_xhat); drop(hdc_sims); drop(x_agg_dev);
+            drop(snn_avg_rates); drop(lsm_x_pred); drop(hdc_sims); drop(x_agg_dev);
+            ae_sqerr_ptr = nullptr;
             for (auto& t : x_t_dev) { try { t.deallocate(true); } catch (...) {} }
             x_t_dev.clear();
         }
@@ -213,6 +216,7 @@ class TTGrayskullBackend {
     std::string lif_reader_, lif_compute_, lif_writer_;
     std::string lsm_reader_, lsm_compute_, lsm_writer_;
     std::string hdc_reader_, hdc_compute_, hdc_writer_;
+    std::string ae_reader_,  ae_compute_,  ae_writer_;
 
     std::vector<float> h_snn_b1_, h_snn_b2_, h_ae_b1_, h_ae_b2_, h_ae_b3_, h_ae_b4_;
     float snn_theta_  = 0.85f;
@@ -362,6 +366,20 @@ class TTGrayskullBackend {
         EnqueueProgram(dev->command_queue(), cp.prog, false);
     }
 
+    static void run_cached_ae_sqerr(IDevice* dev, CachedProg& cp,
+                                    const Tensor& x_in, const Tensor& x_hat,
+                                    const Tensor& inv_sd, const Tensor& out_t) {
+        using namespace tt::tt_metal;
+        uint32_t xa = x_in.buffer()->address(), xha = x_hat.buffer()->address();
+        uint32_t ia = inv_sd.buffer()->address(), oa = out_t.buffer()->address();
+        for (uint32_t i = 0; i < cp.num_cores; ++i) {
+            SetRuntimeArgs(cp.prog, cp.r_id, cp.cores[i], {xa, xha, ia, cp.offsets[i], cp.counts[i], cp.col_tiles});
+            SetRuntimeArgs(cp.prog, cp.c_id, cp.cores[i], {cp.counts[i]});
+            SetRuntimeArgs(cp.prog, cp.w_id, cp.cores[i], {oa, cp.offsets[i], cp.counts[i]});
+        }
+        EnqueueProgram(dev->command_queue(), cp.prog, false);
+    }
+
     BatchScratch& get_or_create_scratch(CardContext& ctx, uint32_t M_pad) {
         auto it = ctx.scratch_cache.find(M_pad);
         if (it != ctx.scratch_cache.end()) return *it->second;
@@ -391,7 +409,8 @@ class TTGrayskullBackend {
         sc->v2_b      = upload_tile_f32(ctx.dev, z2, M_pad, SNN_HIDDEN_2);
         sc->s2_out    = upload_tile_f32(ctx.dev, z2, M_pad, SNN_HIDDEN_2);
 
-        sc->hv_bip    = upload_tile_f32(ctx.dev, zh, M_pad, HDC_DIM);
+        sc->hv_bip       = upload_tile_f32(ctx.dev, zh, M_pad, HDC_DIM);
+        sc->ae_sqerr_out = upload_tile_f32(ctx.dev, z2, M_pad, FEATURE_DIM);
 
         sc->zero_lsm  = upload_tile_f32(ctx.dev, zl, M_pad, LSM_RESERVOIR);
         sc->lsm_u_a   = upload_tile_f32(ctx.dev, zl, M_pad, LSM_RESERVOIR);
@@ -399,10 +418,11 @@ class TTGrayskullBackend {
         sc->lsm_s_a   = upload_tile_f32(ctx.dev, zl, M_pad, LSM_RESERVOIR);
         sc->lsm_s_b   = upload_tile_f32(ctx.dev, zl, M_pad, LSM_RESERVOIR);
 
-        sc->prog_lif1 = build_cached_prog(ctx.dev, lif_reader_, lif_compute_, lif_writer_, M_pad, SNN_HIDDEN_1,  8);
-        sc->prog_lif2 = build_cached_prog(ctx.dev, lif_reader_, lif_compute_, lif_writer_, M_pad, SNN_HIDDEN_2,  8);
-        sc->prog_lsm  = build_cached_prog(ctx.dev, lsm_reader_, lsm_compute_, lsm_writer_, M_pad, LSM_RESERVOIR, 8);
-        sc->prog_hdc  = build_cached_prog(ctx.dev, hdc_reader_, hdc_compute_, hdc_writer_, M_pad, HDC_DIM,       2);
+        sc->prog_lif1  = build_cached_prog(ctx.dev, lif_reader_, lif_compute_, lif_writer_, M_pad, SNN_HIDDEN_1,  8);
+        sc->prog_lif2  = build_cached_prog(ctx.dev, lif_reader_, lif_compute_, lif_writer_, M_pad, SNN_HIDDEN_2,  8);
+        sc->prog_lsm   = build_cached_prog(ctx.dev, lsm_reader_, lsm_compute_, lsm_writer_, M_pad, LSM_RESERVOIR, 8);
+        sc->prog_hdc   = build_cached_prog(ctx.dev, hdc_reader_, hdc_compute_, hdc_writer_, M_pad, HDC_DIM,       2);
+        sc->prog_ae_sq = build_cached_prog(ctx.dev, ae_reader_,  ae_compute_,  ae_writer_,  M_pad, FEATURE_DIM,   6);
 
         auto& ref = *sc;
         ctx.scratch_cache[M_pad] = std::move(sc);
@@ -429,6 +449,8 @@ class TTGrayskullBackend {
         ctx.d_ae_w2      = upload_tile_f32(ctx.dev, w.ae_w2, AE_HIDDEN, AE_LATENT, DataType::BFLOAT16);
         ctx.d_ae_w3      = upload_tile_f32(ctx.dev, w.ae_w3, AE_LATENT, AE_HIDDEN, DataType::BFLOAT16);
         ctx.d_ae_w4      = upload_tile_f32(ctx.dev, w.ae_w4, AE_HIDDEN, FEATURE_DIM, DataType::BFLOAT16);
+        std::vector<float> inv_sd_v(w.ae_err_inv_sd.begin(), w.ae_err_inv_sd.end());
+        ctx.d_ae_invsd   = upload_broadcast_row_tile(ctx.dev, inv_sd_v);
         ctx.d_hdc_proj   = upload_tile_f32(ctx.dev, w.hdc_proj, FEATURE_DIM, HDC_DIM, DataType::BFLOAT16);
         ctx.d_hdc_protos = upload_tile_f32(ctx.dev, w.hdc_protos, HDC_DIM, HDC_MAX_PROTOS, DataType::BFLOAT16);
         ctx.d_lsm_w_in   = upload_tile_f32(ctx.dev, w.lsm_w_in, FEATURE_DIM, LSM_RESERVOIR, DataType::BFLOAT16);
@@ -531,7 +553,7 @@ class TTGrayskullBackend {
         sl.lsm_x_pred = matmul_bf16(lsm_mean_s, *ctx.d_lsm_w_read);
         lsm_mean_s.deallocate(true);
 
-        // 3. Expert 3: Neuro-AE
+        // 3. Expert 3: Neuro-AE + 4th Custom RISC-V Fused L1 Standardized Squared Error Kernel!
         Tensor ae_m1 = matmul_bf16(*sl.x_agg_dev, *ctx.d_ae_w1);
         Tensor ae_a1 = ttnn::add(ae_m1, *sc.b_ae1, DataType::BFLOAT16, ttnn::DRAM_MEMORY_CONFIG); ae_m1.deallocate(true);
         Tensor ae_h1 = ttnn::silu(ae_a1, ttnn::DRAM_MEMORY_CONFIG); ae_a1.deallocate(true);
@@ -542,7 +564,10 @@ class TTGrayskullBackend {
         Tensor ae_a3 = ttnn::add(ae_m3, *sc.b_ae3, DataType::BFLOAT16, ttnn::DRAM_MEMORY_CONFIG); ae_m3.deallocate(true);
         Tensor ae_h2 = ttnn::silu(ae_a3, ttnn::DRAM_MEMORY_CONFIG); ae_a3.deallocate(true);
         Tensor ae_m4 = matmul_bf16(ae_h2, *ctx.d_ae_w4); ae_h2.deallocate(true);
-        sl.ae_xhat   = ttnn::add(ae_m4, *sc.b_ae4, DataType::BFLOAT16, ttnn::DRAM_MEMORY_CONFIG); ae_m4.deallocate(true);
+        Tensor ae_xhat = ttnn::add(ae_m4, *sc.b_ae4, DataType::BFLOAT16, ttnn::DRAM_MEMORY_CONFIG); ae_m4.deallocate(true);
+        run_cached_ae_sqerr(ctx.dev, *sc.prog_ae_sq, *sl.x_agg_dev, ae_xhat, *ctx.d_ae_invsd, *sc.ae_sqerr_out);
+        ae_xhat.deallocate(true);
+        sl.ae_sqerr_ptr = &(*sc.ae_sqerr_out);
 
         // 4. Expert 4: 2048-D HDC-VSA (Custom RISC-V Fused L1 Bipolar Sign Kernel)
         Tensor hv_raw = matmul_bf16(*sl.x_agg_dev, *ctx.d_hdc_proj);
@@ -560,7 +585,7 @@ class TTGrayskullBackend {
         tt::tt_metal::Finish(sl.ctx->dev->command_queue());
         auto snn_rates_h = read_rows_f32(*sl.snn_avg_rates, sl.B, SNN_HIDDEN_2);
         auto lsm_pred_h  = read_rows_f32(*sl.lsm_x_pred,    sl.B, FEATURE_DIM);
-        auto ae_xhat_h   = read_rows_f32(*sl.ae_xhat,       sl.B, FEATURE_DIM);
+        auto ae_sqerr_h  = read_rows_f32(*sl.ae_sqerr_ptr,  sl.B, FEATURE_DIM);
         auto hdc_sims_h  = read_rows_f32(*sl.hdc_sims,      sl.B, HDC_MAX_PROTOS);
         sl.release_device();
 
@@ -583,9 +608,9 @@ class TTGrayskullBackend {
 
             double ae_mse = 0.0, ae_max = 0.0;
             for (uint32_t d = 0; d < FEATURE_DIM; ++d) {
-                float e = std::abs(sl.X_agg[b * FEATURE_DIM + d] - ae_xhat_h[b * FEATURE_DIM + d]) * w.ae_err_inv_sd[d];
-                ae_pf[g * FEATURE_DIM + d] = e;
-                double r2 = static_cast<double>(e) * e; ae_mse += r2; ae_max = std::max(ae_max, r2);
+                double r2 = std::max(0.0, static_cast<double>(ae_sqerr_h[b * FEATURE_DIM + d]));
+                ae_pf[g * FEATURE_DIM + d] = static_cast<float>(std::sqrt(r2));
+                ae_mse += r2; ae_max = std::max(ae_max, r2);
             }
             s_ae[g] = static_cast<float>(std::sqrt(0.65 * (ae_mse / FEATURE_DIM) + 0.35 * (ae_max / 8.0)));
 
@@ -633,10 +658,14 @@ public:
         hdc_reader_  = std::filesystem::absolute(kernel_dir_ + "/hdc_bipolar_reader.cpp").string();
         hdc_compute_ = std::filesystem::absolute(kernel_dir_ + "/hdc_bipolar_compute.cpp").string();
         hdc_writer_  = std::filesystem::absolute(kernel_dir_ + "/hdc_bipolar_writer.cpp").string();
+        ae_reader_   = std::filesystem::absolute(kernel_dir_ + "/ae_sqerr_reader.cpp").string();
+        ae_compute_  = std::filesystem::absolute(kernel_dir_ + "/ae_sqerr_compute.cpp").string();
+        ae_writer_   = std::filesystem::absolute(kernel_dir_ + "/ae_sqerr_writer.cpp").string();
 
         for (const auto& p : {lif_reader_, lif_compute_, lif_writer_,
                               lsm_reader_, lsm_compute_, lsm_writer_,
-                              hdc_reader_, hdc_compute_, hdc_writer_}) {
+                              hdc_reader_, hdc_compute_, hdc_writer_,
+                              ae_reader_,  ae_compute_,  ae_writer_}) {
             if (!std::filesystem::exists(p)) {
                 throw std::runtime_error("Missing RISC-V Tensix kernel file: " + p);
             }
@@ -897,6 +926,55 @@ public:
                 r.fused_us = us_since(t1) / iters;
                 r.speedup  = r.unfused_us / std::max(r.fused_us, 1e-3);
                 d_in.deallocate(true); d_out.deallocate(true);
+                results.push_back(r);
+            }
+
+            // Kernel 4: Fused L1 AE Standardized Squared Error ((X - Xhat) * inv_sd)^2
+            {
+                KernelBenchResult r;
+                r.kernel_name = "Fused-L1-AE-SqErr"; r.card_name = cname; r.rows = rows; r.cols = cols; r.total_cores = tot_c;
+                std::vector<float> xin(n), xh(n), isd(cols), ref(n);
+                for (uint32_t c = 0; c < cols; ++c) isd[c] = 0.5f + 0.01f * (c % 64);
+                for (size_t i = 0; i < n; ++i) {
+                    xin[i] = 1.4f * std::sin(static_cast<float>(i) * 0.019f);
+                    xh[i]  = xin[i] + 0.35f * std::cos(static_cast<float>(i) * 0.037f);
+                    float sc = (xin[i] - xh[i]) * isd[i % cols];
+                    ref[i] = sc * sc;
+                }
+                Tensor d_x  = upload_tile_f32(dev, xin, rows, cols);
+                Tensor d_xh = upload_tile_f32(dev, xh, rows, cols);
+                Tensor d_is = upload_broadcast_row_tile(dev, isd);
+                std::vector<float> is_full(n);
+                for (uint32_t rr = 0; rr < rows; ++rr) std::memcpy(&is_full[rr * cols], isd.data(), cols * sizeof(float));
+                Tensor d_isf = upload_tile_f32(dev, is_full, rows, cols);
+                Tensor d_out = upload_tile_f32(dev, std::vector<float>(n, 0.0f), rows, cols);
+
+                auto run_unf = [&]() {
+                    Tensor df = ttnn::subtract(d_x, d_xh, DataType::BFLOAT16, ttnn::DRAM_MEMORY_CONFIG);
+                    Tensor sc = ttnn::multiply(df, d_isf, DataType::BFLOAT16, ttnn::DRAM_MEMORY_CONFIG); df.deallocate(true);
+                    Tensor sq = ttnn::multiply(sc, sc, DataType::BFLOAT16, ttnn::DRAM_MEMORY_CONFIG); sc.deallocate(true);
+                    sq.deallocate(true);
+                };
+                run_unf(); Synchronize(dev);
+                auto t0 = Clock::now();
+                for (int i = 0; i < iters; ++i) run_unf();
+                Finish(dev->command_queue());
+                r.unfused_us = us_since(t0) / iters;
+
+                auto cp = build_cached_prog(dev, ae_reader_, ae_compute_, ae_writer_, rows, cols, 6);
+                r.cores_used = cp->num_cores;
+                run_cached_ae_sqerr(dev, *cp, d_x, d_xh, d_is, d_out);
+                Finish(dev->command_queue());
+                r.pcc_primary = compute_pcc(ref, read_rows_f32(d_out, rows, cols));
+                r.pcc_secondary = r.pcc_primary;
+
+                auto t1 = Clock::now();
+                for (int i = 0; i < iters; ++i) EnqueueProgram(dev->command_queue(), cp->prog, false);
+                Finish(dev->command_queue());
+                r.fused_us = us_since(t1) / iters;
+                r.speedup  = r.unfused_us / std::max(r.fused_us, 1e-3);
+                d_x.deallocate(true); d_xh.deallocate(true); d_is.deallocate(true);
+                d_isf.deallocate(true); d_out.deallocate(true);
                 results.push_back(r);
             }
         };

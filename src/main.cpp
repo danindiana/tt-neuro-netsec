@@ -43,6 +43,8 @@ static void print_usage() {
         << "  train                   Train & calibrate the 5-expert neuromorphic ensemble (.ttneuro)\n"
         << "  inspect                 Inspect a .pcap file, live interface (--iface), or --demo stream\n"
         << "  benchmark               Run full silicon vs CPU accuracy, throughput, latency, energy & PCC suite\n"
+        << "  stream-bench            Run sustained multi-batch streaming benchmark (p50/p95/p99 tail latency & thermal)\n"
+        << "  edge-verify             Verify non-tile-aligned edge batches (B=1,2,31,32,33,63,64,65,127,129) on silicon\n"
         << "  audit                   Run built-in adversarial red-team, parser fuzzing & evasion audit\n\n"
         << "COMMON OPTIONS:\n"
         << "  --backend <auto|tt|tt-dual|cpu>   Execution backend (default: auto)\n"
@@ -76,6 +78,7 @@ struct CliArgs {
     uint32_t    benign   = 600;
     uint32_t    attacks  = 40;
     uint32_t    epochs   = 45;
+    uint32_t    batches  = 25;
     uint64_t    seed     = 2026;
     bool        demo     = false;
     bool        dual     = false;
@@ -105,6 +108,7 @@ static CliArgs parse_args(int argc, char** argv) {
         else if (s == "--benign")   a.benign   = static_cast<uint32_t>(std::stoul(next()));
         else if (s == "--attacks")  a.attacks  = static_cast<uint32_t>(std::stoul(next()));
         else if (s == "--epochs")   a.epochs   = static_cast<uint32_t>(std::stoul(next()));
+        else if (s == "--batches")  a.batches  = static_cast<uint32_t>(std::stoul(next()));
         else if (s == "--seed")     a.seed     = std::stoull(next());
         else if (s == "--demo")     a.demo     = true;
         else if (s == "--dual")     a.dual     = true;
@@ -602,6 +606,138 @@ static int cmd_audit(const CliArgs& a) {
     return (failures == 0) ? 0 : 1;
 }
 
+// ============================================================================
+// Command: stream-bench (Sustained Multi-Batch Tail Latency p50/p95/p99 & Thermal)
+// ============================================================================
+static int cmd_stream_bench(const CliArgs& a) {
+    std::cout << "=============================================================================\n"
+              << "  tt-neuro-netsec v" << TT_NEURO_VERSION << " — Sustained Streaming Tail-Latency & Thermal Benchmark\n"
+              << "=============================================================================\n";
+    SyntheticTrafficGenerator g_tr(a.seed), g_te(a.seed + 555);
+    auto tr_flows = SyntheticTrafficGenerator::packets_to_flows(g_tr.generate_dataset(450, 0, false));
+    auto te_flows = SyntheticTrafficGenerator::packets_to_flows(g_te.generate_dataset(a.benign, a.attacks, true));
+
+    NeuroEnsembleEngine eng;
+    eng.train_on_benign(tr_flows, 35, a.seed, false);
+
+    TTGrayskullBackend tt;
+    bool use_tt = init_requested_backend(tt, eng.weights(), a);
+    if (use_tt) {
+        std::cout << "[stream-bench] Backend: " << tt.describe() << "\n";
+        // Warmup once
+        tt.evaluate_batch(eng, te_flows);
+    } else {
+        std::cout << "[stream-bench] Backend: CPU AVX2\n";
+    }
+
+    auto c0_start = read_tt_card_telemetry(a.device);
+    auto c1_start = read_tt_card_telemetry(a.device == 0 ? 1 : 0);
+
+    std::vector<double> lat_ms;
+    lat_ms.reserve(a.batches);
+    uint64_t total_flows = 0, total_alerts = 0;
+    auto t_wall0 = std::chrono::steady_clock::now();
+
+    for (uint32_t b = 0; b < a.batches; ++b) {
+        BackendRunStats st;
+        auto t0 = std::chrono::steady_clock::now();
+        auto verdicts = use_tt
+            ? tt.evaluate_batch(eng, te_flows, &st, true)
+            : eng.evaluate_batch_cpu(te_flows, false, true);
+        double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+        lat_ms.push_back(ms);
+        total_flows += verdicts.size();
+        for (const auto& v : verdicts) if (v.is_anomaly) ++total_alerts;
+    }
+    double wall_s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t_wall0).count();
+
+    auto c0_end = read_tt_card_telemetry(a.device);
+    auto c1_end = read_tt_card_telemetry(a.device == 0 ? 1 : 0);
+    if (use_tt) tt.shutdown();
+
+    std::sort(lat_ms.begin(), lat_ms.end());
+    auto pct = [&](double q) {
+        size_t idx = std::min(lat_ms.size() - 1, static_cast<size_t>(std::floor(q * (lat_ms.size() - 1))));
+        return lat_ms[idx];
+    };
+    double mean_ms = std::accumulate(lat_ms.begin(), lat_ms.end(), 0.0) / lat_ms.size();
+    uint64_t aer_d = (c0_end.present ? (c0_end.aer_total - c0_start.aer_total) : 0) +
+                     (c1_end.present ? (c1_end.aer_total - c1_start.aer_total) : 0);
+
+    std::cout << "[stream-bench] Batches=" << a.batches << " x " << te_flows.size()
+              << " = " << total_flows << " flows in " << std::fixed << std::setprecision(3) << wall_s
+              << " s (" << std::setprecision(1) << (total_flows / wall_s) << " sustained flows/s)\n"
+              << "               Latency (ms): mean=" << std::setprecision(2) << mean_ms
+              << " | p50=" << pct(0.50) << " | p95=" << pct(0.95)
+              << " | p99=" << pct(0.99) << " | max=" << lat_ms.back() << "\n"
+              << "               Alerts=" << total_alerts
+              << " | HomeostasisFrozen=" << (eng.homeostasis().is_frozen() ? "YES" : "NO")
+              << " | Theta=" << std::setprecision(4) << eng.homeostasis().threshold() << "\n";
+    if (c0_end.present) {
+        std::cout << "               Thermal/Power: Card0=" << std::setprecision(1)
+                  << c0_start.temp_c << "C->" << c0_end.temp_c << "C (" << c0_end.power_w << "W)";
+        if (c1_end.present) {
+            std::cout << " | Card1=" << c1_start.temp_c << "C->" << c1_end.temp_c << "C (" << c1_end.power_w << "W)";
+        }
+        std::cout << " | PCIe AER Delta=" << aer_d << "\n";
+    }
+    if (!a.csv_path.empty()) {
+        std::ofstream ofs(a.csv_path, std::ios::trunc);
+        ofs << "batch_idx,flows,latency_ms\n";
+        for (size_t i = 0; i < lat_ms.size(); ++i) ofs << i << "," << te_flows.size() << "," << lat_ms[i] << "\n";
+    }
+    return 0;
+}
+
+// ============================================================================
+// Command: edge-verify (Non-Tile-Aligned Edge Batches on Dual-Grayskull Silicon)
+// ============================================================================
+static int cmd_edge_verify(const CliArgs& a) {
+    std::cout << "=============================================================================\n"
+              << "  tt-neuro-netsec v" << TT_NEURO_VERSION << " — Edge-Batch Non-Tile-Aligned Silicon Audit\n"
+              << "=============================================================================\n";
+    SyntheticTrafficGenerator g_tr(a.seed), g_te(a.seed + 333);
+    auto tr_flows = SyntheticTrafficGenerator::packets_to_flows(g_tr.generate_dataset(350, 0, false));
+    auto pool     = SyntheticTrafficGenerator::packets_to_flows(g_te.generate_dataset(100, 10, true));
+
+    NeuroEnsembleEngine eng;
+    eng.train_on_benign(tr_flows, 30, a.seed, false);
+
+    TTGrayskullBackend tt;
+    bool use_tt = init_requested_backend(tt, eng.weights(), a);
+    if (!use_tt) {
+        std::cerr << "[edge-verify] Tenstorrent hardware required for silicon edge-batch audit.\n";
+        return 1;
+    }
+    std::cout << "[edge-verify] Active silicon: " << tt.describe() << "\n";
+
+    std::vector<uint32_t> edge_sizes = {1, 2, 31, 32, 33, 63, 64, 65, 127, 129};
+    int fails = 0;
+    for (uint32_t bs : edge_sizes) {
+        std::vector<FlowFeatureRecord> sub(pool.begin(), pool.begin() + std::min<size_t>(bs, pool.size()));
+        auto cpu_v = eng.evaluate_batch_cpu(sub);
+        auto tt_v  = tt.evaluate_batch(eng, sub);
+
+        bool all_finite = (tt_v.size() == sub.size());
+        uint32_t agree = 0;
+        double max_abs = 0.0;
+        for (size_t i = 0; i < sub.size(); ++i) {
+            if (!std::isfinite(tt_v[i].anomaly_prob)) all_finite = false;
+            if (cpu_v[i].is_anomaly == tt_v[i].is_anomaly) ++agree;
+            max_abs = std::max<double>(max_abs, std::abs(cpu_v[i].anomaly_prob - tt_v[i].anomaly_prob));
+        }
+        double agree_pct = 100.0 * agree / std::max<size_t>(1, sub.size());
+        bool ok = all_finite && (agree_pct >= 98.0);
+        if (!ok) ++fails;
+        std::cout << "  [" << (ok ? "PASS" : "FAIL") << "] B=" << std::setw(3) << bs
+                  << " | Agreement=" << std::fixed << std::setprecision(1) << std::setw(5) << agree_pct << "%"
+                  << " | MaxAbsDiff=" << std::setprecision(5) << max_abs << "\n";
+    }
+    tt.shutdown();
+    std::cout << "[edge-verify] Completed with " << fails << " failure(s).\n";
+    return (fails == 0) ? 0 : 1;
+}
+
 int main(int argc, char** argv) {
     try {
         if (argc < 2) { print_usage(); return 0; }
@@ -616,8 +752,10 @@ int main(int argc, char** argv) {
         if (a.cmd == "gen-pcap")  return cmd_gen_pcap(a);
         if (a.cmd == "train")     return cmd_train(a);
         if (a.cmd == "inspect")   return cmd_inspect(a);
-        if (a.cmd == "benchmark") return cmd_benchmark(a);
-        if (a.cmd == "audit")     return cmd_audit(a);
+        if (a.cmd == "benchmark")    return cmd_benchmark(a);
+        if (a.cmd == "stream-bench") return cmd_stream_bench(a);
+        if (a.cmd == "edge-verify")  return cmd_edge_verify(a);
+        if (a.cmd == "audit")        return cmd_audit(a);
         std::cerr << "Unknown command: " << a.cmd << "\n";
         print_usage();
         return 1;

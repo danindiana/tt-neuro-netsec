@@ -8,6 +8,7 @@ lib/
 build/
 dist/
 rust/target/
+rust/target-tt/
 
 # Generated runtime logs & temporary captures
 *.log

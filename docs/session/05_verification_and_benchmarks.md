@@ -42,4 +42,7 @@ All measurements below were captured directly on physical **Tenstorrent Grayskul
 - **ASan + UBSan Unit & Integration Suite (`make test-asan`):** `14/14 PASS`, `0` leaks, `0` undefined behavior
 - **Rust Cargo Workspace Tests (`cargo test`):** `3/3 PASS`, `0` compiler warnings
 - **Built-in Security & Fuzzing Audit (`tt-neuro-netsec audit`):** `7/7 PASS`
-- **Adversarial Red-Team 7-Probe Suite (`redteam_audit`):** `100.0%` (400/400) 10-class Family-ID, `100.0%` detection on all hard evasion probes (jittered C2, stealth Type-A DNS tunnel, distributed 16-bot scan, tiny-packet 443 covert channel), `0.0%` FPR on OOD benign 4K/CDN burst storm, `+0.0000` drift on 13% slow-drift poisoning.
+- **Adversarial Red-Team 8-Probe Suite (`redteam_audit`):** `100.0%` (400/400) 10-class Family-ID, `100.0%` detection on all hard evasion probes (jittered C2, stealth Type-A DNS tunnel, distributed 16-bot scan, tiny-packet 443 covert channel, native IPv6 + 802.1Q VLAN SYN6/ICMPv6 attacks), `0.0%` FPR on OOD benign 4K/CDN burst storm, `+0.0000` drift on 13% slow-drift poisoning.
+- **Non-Tile-Aligned Edge-Batch Silicon Audit (`edge-verify`, `B = 1..129`):** `10/10 PASS` across the Dual-Card `B >= 64` threshold (`98.4%–100.0%` agreement).
+- **Sustained 50,000-Flow Dual-Grayskull Streaming (`stream-bench`, 25 × 2,000 flows):** `114,770.2 sustained flows/s`, `p50 = 17.36 ms`, `p99 = 17.67 ms`, `max = 17.70 ms` (`jitter_CV = 0.74%`), `e150: 30.8→31.0°C (45W)`, `e75: 38.8→38.7°C (27W)`, `PCIe AER Delta = 0`.
+- **Rust -> C99 FFI -> Dual-Grayskull Silicon (`tt-neuro-ctl-tt`):** `11,768` packets parsed in `#![forbid(unsafe_code)]` Rust at `269.1 kPkts/s` and inferred directly on Dual-Card 196-Core silicon (`DEVICES_FREE` verified).

@@ -105,45 +105,45 @@ def plot_01_scaling():
 
 
 def plot_02_kernels():
-    rows = load_csv("data/kernels_final.csv")
+    rows = load_csv("data/kernels_v11.csv")
     labels = [f"{r['kernel']}\n({r['card'].split()[0]}, {r['rows']}x{r['cols']})" for r in rows]
     unfused = [float(r["unfused_us"]) for r in rows]
     fused   = [float(r["fused_us"]) for r in rows]
     speedup = [float(r["speedup"]) for r in rows]
     pcc     = [float(r["pcc_primary"]) for r in rows]
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.8, 5.8), dpi=180)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15.2, 6.6), dpi=180)
     y = np.arange(len(labels))
-    h = 0.36
+    h = 0.37
 
     ax1.barh(y - h / 2, unfused, h, label="Unfused ttnn (3–6 DRAM ops)", color=ORANGE, alpha=0.88)
     ax1.barh(y + h / 2, fused,   h, label="Custom RISC-V Fused L1 Kernel", color=GREEN)
     for i, (u, f) in enumerate(zip(unfused, fused)):
-        ax1.text(u + 4, i - h / 2, f"{u:.1f} us", va="center", fontsize=8.2, color=ORANGE)
-        ax1.text(f + 4, i + h / 2, f"{f:.1f} us", va="center", fontsize=8.2, color=GREEN, fontweight="bold")
+        ax1.text(u + 4, i - h / 2, f"{u:.1f} us", va="center", fontsize=8.0, color=ORANGE)
+        ax1.text(f + 4, i + h / 2, f"{f:.1f} us", va="center", fontsize=8.0, color=GREEN, fontweight="bold")
     ax1.set_yticks(y)
-    ax1.set_yticklabels(labels, fontsize=8.5)
+    ax1.set_yticklabels(labels, fontsize=8.2)
     ax1.invert_yaxis()
     ax1.set_xlabel("Kernel Execution Latency (microseconds — lower is better)", fontsize=10, fontweight="bold")
-    ax1.set_title("Unfused DRAM Ops vs Custom Bare-Metal RISC-V Fused L1", fontsize=11.5, fontweight="bold")
+    ax1.set_title("Unfused DRAM Ops vs 4 Custom Bare-Metal RISC-V Fused L1 Kernels", fontsize=11.0, fontweight="bold")
     ax1.set_xlim(0, 415)
     ax1.grid(axis="x", linestyle="--")
     ax1.legend(loc="lower right", fontsize=8.5, facecolor=BG, edgecolor=BORDER)
 
     cols = [CYAN if "e150" in r["card"] else TEAL for r in rows]
-    bars = ax2.barh(y, speedup, height=0.55, color=cols)
+    ax2.barh(y, speedup, height=0.56, color=cols)
     for i, (sp, pc) in enumerate(zip(speedup, pcc)):
-        ax2.text(sp + 0.05, i, f"{sp:.2f}x  (PCC={pc:.4f})", va="center", fontsize=8.7, fontweight="bold", color=TEXT)
+        ax2.text(sp + 0.05, i, f"{sp:.2f}x  (PCC={pc:.4f})", va="center", fontsize=8.4, fontweight="bold", color=TEXT)
     ax2.set_yticks(y)
-    ax2.set_yticklabels([f"{r['kernel']} ({r['card'].split()[0]})" for r in rows], fontsize=8.6)
+    ax2.set_yticklabels([f"{r['kernel']} ({r['card'].split()[0]})" for r in rows], fontsize=8.3)
     ax2.invert_yaxis()
     ax2.axvline(1.0, color=MUTED, linestyle=":")
     ax2.set_xlabel("Speedup Factor (x)", fontsize=10, fontweight="bold")
     ax2.set_title("Silicon Speedup & Numerical Fidelity (e150 & e75)", fontsize=11.0, fontweight="bold")
-    ax2.set_xlim(0, 3.65)
+    ax2.set_xlim(0, 3.70)
     ax2.grid(axis="x", linestyle="--")
 
-    fig.suptitle("Custom Bare-Metal RISC-V Tensix Neuromorphic Kernels — Silicon Micro-Benchmarks",
+    fig.suptitle("4 Custom Bare-Metal RISC-V Tensix Neuromorphic Kernels — Silicon Micro-Benchmarks",
                  fontsize=13.5, fontweight="bold", y=0.98)
     plt.tight_layout(rect=[0, 0, 1, 0.94])
     plt.savefig(f"{OUT_DIR}/02_custom_riscv_kernel_speedups.png", dpi=180, facecolor=BG)
@@ -243,9 +243,47 @@ def plot_04_audit():
     plt.close(fig)
 
 
+def plot_05_streaming():
+    rows = load_csv("data/stream_v11_50k.csv")
+    idx  = [int(r["batch_idx"]) + 1 for r in rows]
+    lats = [float(r["latency_ms"]) for r in rows]
+    p50  = float(np.percentile(lats, 50))
+    p95  = float(np.percentile(lats, 95))
+    p99  = float(np.percentile(lats, 99))
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.2, 5.2), dpi=180)
+    ax1.plot(idx, lats, marker="o", linewidth=2.2, markersize=6, color=CYAN, label="Per-Batch Latency (2,000 flows)")
+    ax1.axhline(p50, color=GREEN, linestyle="--", linewidth=1.6, label=f"p50 = {p50:.2f} ms")
+    ax1.axhline(p99, color=ORANGE, linestyle=":", linewidth=1.8, label=f"p99 = {p99:.2f} ms (max={max(lats):.2f} ms)")
+    ax1.set_xlabel("Sorted Batch Order (25 x 2,000 = 50,000 Continuous Flows)", fontsize=10, fontweight="bold")
+    ax1.set_ylabel("Batch Latency (ms)", fontsize=10, fontweight="bold")
+    ax1.set_title("Dual-Grayskull 196-Core Tail Latency Profile (0.34 ms Spread)", fontsize=11.2, fontweight="bold")
+    ax1.set_ylim(16.5, 18.5)
+    ax1.grid(True, linestyle="--")
+    ax1.legend(loc="upper left", fontsize=8.5, facecolor=BG, edgecolor=BORDER)
+
+    pcts = ["min", "p50", "p95", "p99", "max"]
+    vals = [min(lats), p50, p95, p99, max(lats)]
+    cols = [TEAL, GREEN, CYAN, YELLOW, ORANGE]
+    bars = ax2.bar(pcts, vals, width=0.55, color=cols, edgecolor=BG)
+    for b, v in zip(bars, vals):
+        ax2.text(b.get_x() + b.get_width()/2, v + 0.08, f"{v:.2f} ms", ha="center", fontsize=9.0, fontweight="bold")
+    ax2.set_ylabel("Latency (ms)", fontsize=10, fontweight="bold")
+    ax2.set_title("Sustained 114,770 flows/s | Thermal Delta +0.2C | 0 PCIe AER", fontsize=11.2, fontweight="bold")
+    ax2.set_ylim(15.0, 18.6)
+    ax2.grid(axis="y", linestyle="--")
+
+    fig.suptitle("tt-neuro-netsec v1.1.0 — 50,000-Flow Sustained Dual-Grayskull Streaming Stability",
+                 fontsize=13.2, fontweight="bold", y=0.98)
+    plt.tight_layout(rect=[0, 0, 1, 0.93])
+    plt.savefig(f"{OUT_DIR}/05_streaming_tail_latency.png", dpi=180, facecolor=BG)
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     plot_01_scaling()
     plot_02_kernels()
     plot_03_energy()
     plot_04_audit()
-    print("[plots] Generated 4 empirical benchmark & audit plots in plots/")
+    plot_05_streaming()
+    print("[plots] Generated 5 empirical benchmark & audit plots in plots/")

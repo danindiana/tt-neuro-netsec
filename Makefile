@@ -87,9 +87,12 @@ lib/libnetsec_neuro.a: build/obj/neuro_lib.o | lib
 lib/libnetsec_tt.a: build/obj/tt_lib.o | lib
 	$(AR) rcs $@ $<
 
-# Clean C99 FFI Shared Library (for Rust / Go / C bindings)
+# Clean C99 FFI Shared Libraries (CPU portable + Tenstorrent Grayskull hardware!)
 lib/libtt_neuro_capi.so: libs/netsec-capi/tt_neuro_capi.cpp $(HEADERS) | lib
 	$(CXX_CPU) $(CXXFLAGS_CPU) -shared -o $@ $< $(LDFLAGS_CPU)
+
+lib/libtt_neuro_capi_tt.so: libs/netsec-capi/tt_neuro_capi.cpp $(HEADERS) | lib
+	$(CXX_TT) $(CXXFLAGS_TT) -shared -o $@ $< $(LDFLAGS_TT)
 
 libs: $(STATIC_LIBS) lib/libtt_neuro_capi.so
 
@@ -107,8 +110,13 @@ bin/tt-neuro-netsec-tt: src/main.cpp $(HEADERS) | bin
 
 # Compiled Rust Workspace (tt-neuro-dpi + tt-neuro-ctl orchestrator)
 rust: lib/libtt_neuro_capi.so | bin
-	cd rust && cargo build --release
+	cd rust && TT_NEURO_CAPI_LIB=tt_neuro_capi cargo build --release
 	cp rust/target/release/tt-neuro-ctl bin/tt-neuro-ctl
+
+# Compiled Rust Orchestrator linked directly to Physical Dual-Grayskull Silicon C-ABI!
+rust-tt: lib/libtt_neuro_capi_tt.so | bin
+	cd rust && TT_NEURO_CAPI_LIB=tt_neuro_capi_tt cargo build --release --target-dir target-tt
+	cp rust/target-tt/release/tt-neuro-ctl bin/tt-neuro-ctl-tt
 
 # Sanitizers & Full Unit/Fuzz/Audit Test Suites
 bin/unit_tests_asan: tests/test_suite.cpp $(HEADERS) | bin

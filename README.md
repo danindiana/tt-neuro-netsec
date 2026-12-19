@@ -57,13 +57,17 @@ tt-neuro-ctl serve-metrics --port 9199
 |---|---|---|
 | **Peak Ensemble Throughput** | **`123,249 flows/s`** (`32.44 ms` / 4,000 flows) | Dual Grayskull `e150` (108c) + `e75` (88c), **11.36× vs CPU** |
 | **Energy Efficiency Champion** | **`2,665 mJ / 10k flows`** (**`3,753 flows/J`**) | Grayskull `e75` Solo @ **`26.0 W`**, `37.8°C`, `97.6k flows/s` |
-| **Custom RISC-V Fused L1 LIF Kernel** | **`38.5 µs`** (`e150`) / **`45.7 µs`** (`e75`) | **`2.26×`** / **`2.11×`** vs 6 unfused `ttnn` DRAM ops (`PCC=0.998`) |
-| **Custom RISC-V Fused L1 LSM Kernel** | **`34.5 µs`** (`e150`) / **`42.4 µs`** (`e75`) | **`2.75×`** / **`2.37×`** vs 6 unfused `ttnn` DRAM ops (`PCC=0.998`) |
-| **Custom RISC-V Fused L1 HDC-Bipolar** | **`138.6 µs`** (`e150`) / **`169.1 µs`** (`e75`) | **`2.07×`** vs 3 unfused `ttnn` DRAM ops (**`PCC=1.000000` bit-exact**) |
-| **Unsupervised Detection Quality** | **`AUROC = 1.0000`**, **`Recall = 100.0%`**, **`F1 = 0.9988`** | Trained **strictly on benign flows**; `FPR = 0.17%–1.00%` |
+| **Custom RISC-V Fused L1 LIF Kernel** | **`38.0 µs`** (`e150`) / **`45.6 µs`** (`e75`) | **`2.31×`** / **`2.20×`** vs 6 unfused `ttnn` DRAM ops (`PCC=0.998`) |
+| **Custom RISC-V Fused L1 LSM Kernel** | **`34.5 µs`** (`e150`) / **`42.7 µs`** (`e75`) | **`2.75×`** / **`2.48×`** vs 6 unfused `ttnn` DRAM ops (`PCC=0.998`) |
+| **Custom RISC-V Fused L1 HDC-Bipolar** | **`140.0 µs`** (`e150`) / **`167.9 µs`** (`e75`) | **`2.04×`** / **`2.08×`** vs 3 unfused `ttnn` DRAM ops (**`PCC=1.000000` bit-exact**) |
+| **Custom RISC-V Fused L1 AE-SqErr** | **`26.0 µs`** (`e150`) / **`31.9 µs`** (`e75`) | **`1.89×`** / **`1.84×`** vs 3 unfused `ttnn` DRAM ops (`PCC=0.999624`) |
+| **50,000-Flow Sustained Streaming** | **`114,770 flows/s`** (`p50=17.36ms`, `p99=17.67ms`) | Dual 196-core `jitter_CV=0.74%`, `+0.2°C` thermal delta, `0` AER |
+| **Rust -> C99 FFI -> Dual Grayskull** | **`269.1 kPkts/s` Rust DPI -> 196-Core Silicon** | `tt-neuro-ctl-tt` linked to `libtt_neuro_capi_tt.so` (`0` unsafe DPI) |
+| **Edge-Batch Silicon Audit (`B=1..129`)** | **`10 / 10 PASS`** (`98.4%–100.0%` agreement) | Zero tile-padding bleed across `B >= 64` Dual-Card threshold |
+| **Unsupervised Detection Quality** | **`AUROC = 1.0000`**, **`Recall = 100.0%`**, **`F1 = 0.9988`** | Trained **strictly on benign flows**; `FPR = 0.17%–0.83%` |
 | **10-Class Attack Family Attribution** | **`100.0%` (`400 / 400`)** | Exact classification across all 10 cyber-attack families |
-| **Silicon vs CPU Numerical Parity** | **`PCC = 0.99947`**, **`99.90%` agreement** | HiFi4 Tensix matmuls + custom BF16 L1 kernels vs FP32 golden |
-| **Hard Adversarial Red-Team Suite** | **`7 / 7 PASS`** (`0.0%` OOD CDN Burst FPR, `+0.0000` poisoning drift) | Jittered C2, Type-A DNS tunnel, 16-bot scan, 443 covert bypass |
+| **Silicon vs CPU Numerical Parity** | **`PCC = 0.99947`**, **`99.93%` agreement** | HiFi4 Tensix matmuls + 4 custom BF16 L1 kernels vs FP32 golden |
+| **Hard Adversarial Red-Team Suite** | **`8 / 8 PASS`** (`100%` IPv6+VLAN, `0.0%` OOD Burst FPR) | Jittered C2, Type-A DNS, 16-bot scan, 443 bypass, IPv6 SYN6/ICMPv6 |
 | **Compiled Hot-Path DPI Speed** | **`3.20 M pkts/s`** (Rust fuzz) / **`421 kPkts/s`** (C++20 flow ingest) | `#![forbid(unsafe_code)]` Rust crate + ASan/UBSan clean C++20 |
 | **Hardware Stability** | **`0` PCIe AER errors**, `DEVICES_FREE` verified | `flock()` single-process UMD guard + clean RAII `CloseDevices` |
 
@@ -77,10 +81,11 @@ Rather than a single monolithic script or header dump, `tt-neuro-netsec` is deco
 
 ```text
 tt-neuro-netsec/
-├── kernels/                      # Bare-metal Tenstorrent Grayskull RISC-V Tensix C++ kernels
+├── kernels/                      # 4 Bare-metal Tenstorrent Grayskull RISC-V Tensix C++ kernel suites (12 files)
 │   ├── lif_step_{reader,compute,writer}.cpp      # Fused L1 Leaky Integrate-and-Fire (CB0..CB7)
 │   ├── lsm_step_{reader,compute,writer}.cpp      # Fused L1 Spiking Liquid State Machine
-│   └── hdc_bipolar_{reader,compute,writer}.cpp   # Fused L1 2048-D Bipolar Sign Quantizer
+│   ├── hdc_bipolar_{reader,compute,writer}.cpp   # Fused L1 2048-D Bipolar Sign Quantizer
+│   └── ae_sqerr_{reader,compute,writer}.cpp      # Fused L1 Autoencoder Standardized Squared Error
 ├── libs/                         # Modular C++20 compiled static/shared libraries
 │   ├── netsec-dpi/               # -> lib/libnetsec_dpi.a     (L2–L7 DPI, PCAP I/O, AF_PACKET)
 │   ├── netsec-flow/              # -> lib/libnetsec_flow.a    (LRU flow table, sketches, traffic gen)
@@ -140,6 +145,7 @@ Each custom kernel suite uses **contiguous Circular Buffers (`c_0..c_7`)** with 
 - **`Fused-L1-LIF`** (`kernels/lif_step_{reader,compute,writer}.cpp`): Fuses `V_decay = beta * V_prev` → `V_tilde = V_decay + I_syn` → dual-DST SFPU `S_out = gez(V_tilde - theta)` + `Reset = theta * S_out` → `V_next = V_tilde - Reset` into **1 single L1 pass** (replacing 6 unfused DRAM ops).
 - **`Fused-L1-LSM`** (`kernels/lsm_step_{reader,compute,writer}.cpp`): Fuses `(1-λ)U_prev` + `λ·tanh(Drive)` → `U_next` (packed simultaneously to writer `CB6` and compute-private `CB5`) → `S_out = U_next · gez(U_next - θ_r)` into **1 single L1 pass**.
 - **`Fused-L1-HDC-Bipolar`** (`kernels/hdc_bipolar_{reader,compute,writer}.cpp`): Fuses `2·gez(x) - 1` directly inside one SFPU DST pass over `[B × 2048]` hypervectors (replacing 3 unfused DRAM passes with **bit-exact `PCC = 1.000000`**).
+- **`Fused-L1-AE-SqErr`** (`kernels/ae_sqerr_{reader,compute,writer}.cpp`): Fuses `((X - X_hat) * inv_sd)^2` directly in Tensix L1 SRAM across `[B × 64]` autoencoder outputs (replacing 3 unfused DRAM passes with **`1.89×` speedup** and **`PCC = 0.999624`**).
 
 ---
 
@@ -172,14 +178,22 @@ All measurements were collected directly on physical **Grayskull `e150`** (`/dev
 
 | Custom RISC-V Kernel | Card | Tensor Shape | Worker Cores | Unfused `ttnn` (µs) | **Fused L1 RISC-V (µs)** | **Speedup** | PCC Output 1 | PCC Output 2 |
 |---|---|---|---:|---:|---:|---:|---:|---:|
-| **`Fused-L1-LIF`** | Grayskull `e150` | `512 × 256` | `108 / 108` | `87.0` | **`38.5`** | **`2.26×`** | `0.997080` | `0.997997` |
-| **`Fused-L1-LSM`** | Grayskull `e150` | `512 × 256` | `108 / 108` | `94.8` | **`34.5`** | **`2.75×`** | `0.997774` | `0.988858` |
-| **`Fused-L1-HDC-Bipolar`** | Grayskull `e150` | `512 × 2048` | `108 / 108` | `287.2` | **`138.6`** | **`2.07×`** | **`1.000000`** | **`1.000000`** |
-| **`Fused-L1-LIF`** | Grayskull `e75` | `512 × 256` | `88 / 88` | `96.5` | **`45.7`** | **`2.11×`** | `0.997080` | `0.997997` |
-| **`Fused-L1-LSM`** | Grayskull `e75` | `512 × 256` | `88 / 88` | `100.5` | **`42.4`** | **`2.37×`** | `0.997774` | `0.988858` |
-| **`Fused-L1-HDC-Bipolar`** | Grayskull `e75` | `512 × 2048` | `88 / 88` | `350.8` | **`169.1`** | **`2.07×`** | **`1.000000`** | **`1.000000`** |
+| **`Fused-L1-LIF`** | Grayskull `e150` | `512 × 256` | `108 / 108` | `88.0` | **`38.0`** | **`2.31×`** | `0.997080` | `0.997997` |
+| **`Fused-L1-LSM`** | Grayskull `e150` | `512 × 256` | `108 / 108` | `94.7` | **`34.5`** | **`2.75×`** | `0.997774` | `0.988858` |
+| **`Fused-L1-HDC-Bipolar`** | Grayskull `e150` | `512 × 2048` | `108 / 108` | `285.8` | **`140.0`** | **`2.04×`** | **`1.000000`** | **`1.000000`** |
+| **`Fused-L1-AE-SqErr`** | Grayskull `e150` | `512 × 256` | `108 / 108` | `49.2` | **`26.0`** | **`1.89×`** | `0.999624` | `0.999624` |
+| **`Fused-L1-LIF`** | Grayskull `e75` | `512 × 256` | `88 / 88` | `100.3` | **`45.6`** | **`2.20×`** | `0.997080` | `0.997997` |
+| **`Fused-L1-LSM`** | Grayskull `e75` | `512 × 256` | `88 / 88` | `105.9` | **`42.7`** | **`2.48×`** | `0.997774` | `0.988858` |
+| **`Fused-L1-HDC-Bipolar`** | Grayskull `e75` | `512 × 2048` | `88 / 88` | `349.4` | **`167.9`** | **`2.08×`** | **`1.000000`** | **`1.000000`** |
+| **`Fused-L1-AE-SqErr`** | Grayskull `e75` | `512 × 256` | `88 / 88` | `58.6` | **`31.9`** | **`1.84×`** | `0.999624` | `0.999624` |
 
-### 3. Power & Energy Efficiency Pareto Frontier
+### 3. Sustained 50,000-Flow Streaming Stability & Tail Latency (`stream-bench`)
+
+![50k Flow Sustained Streaming Tail Latency](plots/05_streaming_tail_latency.png)
+
+Continuous 25-batch × 2,000-flow (`50,000` flows) streaming on Dual Grayskull `e150 + e75` (196 cores): **`114,770.2 sustained flows/s`**, **`p50 = 17.36 ms`**, **`p95 = 17.59 ms`**, **`p99 = 17.67 ms`**, **`max = 17.70 ms`** (**`0.74%` jitter CV**), thermal delta `e150: 30.8°C→31.0°C (45 W)` / `e75: 38.8°C→38.7°C (27 W)`, **`0` PCIe AER errors**, and `HomeostasisFrozen = YES` under 40% attack stream!
+
+### 4. Power & Energy Efficiency Pareto Frontier
 
 ![Power and Energy Telemetry](plots/03_energy_efficiency_pareto.png)
 
@@ -227,16 +241,19 @@ tt-neuro-netsec inspect --pcap data/sample.pcap --model models/default.ttneuro -
 # Live Linux AF_PACKET interface inspection with BPF-style filtering (requires CAP_NET_RAW / sudo)
 sudo tt-neuro-netsec inspect --iface enp12s0f1 --filter "tcp port 443" --duration 15 --format jsonl
 
-# Run Dual-Card Grayskull 196-Core silicon benchmark + custom RISC-V kernel micro-benchmarks
+# Run Dual-Card Grayskull 196-Core silicon benchmark, 50K-flow streaming & edge-batch audit
 export TT_METAL_HOME="/path/to/tt-metal" ARCH_NAME="grayskull"
 tt-neuro-netsec-tt benchmark --backend tt-dual --benign 2400 --attacks 160 --csv data/bench.csv --kcsv data/kernels.csv
+tt-neuro-netsec-tt stream-bench --backend tt-dual --benign 1200 --attacks 80 --batches 25
+tt-neuro-netsec-tt edge-verify --backend tt-dual
 ```
 
-### `tt-neuro-ctl` (Compiled Rust Orchestrator + `#![forbid(unsafe_code)]` DPI)
+### `tt-neuro-ctl` / `tt-neuro-ctl-tt` (Compiled Rust Orchestrator + `#![forbid(unsafe_code)]` DPI)
 
 ```sh
-# Inspect PCAP via memory-safe Rust DPI + C99 FFI bridge into C++20 ensemble
+# Inspect PCAP via memory-safe Rust DPI + C99 FFI bridge (CPU or live Dual-Grayskull silicon!)
 tt-neuro-ctl inspect-pcap data/sample.pcap --model models/default.ttneuro --jsonl
+make rust-tt && ./bin/tt-neuro-ctl-tt inspect-pcap data/sample.pcap --model models/default.ttneuro --tt
 
 # Live Prometheus /metrics endpoint (Tenstorrent Temp, Watts, AICLK, PCIe AER, Host Load)
 tt-neuro-ctl serve-metrics --port 9199
