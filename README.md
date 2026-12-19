@@ -1,7 +1,8 @@
 # `tt-neuro-netsec` — Tenstorrent Grayskull Neuromorphic Network Security & Packet Inspection Ensemble
 
 [![Architecture](https://img.shields.io/badge/Architecture-Rust%20%2B%20C%2B%2B20%20%2B%20RISC--V%20Tensix-orange?style=flat-square)](#polyglot-modular-architecture)
-[![TUI](https://img.shields.io/badge/Ratatui%20TUI-tt--neuro--tui%20v1.2.0-f778ba?style=flat-square)](#interactive-rust-ratatui-tui-tt-neuro-tui)
+[![TUI](https://img.shields.io/badge/Ratatui%20TUI-tt--neuro--tui%20v1.3.0-f778ba?style=flat-square)](#interactive-rust-ratatui-tui-tt-neuro-tui)
+[![X540-T2](https://img.shields.io/badge/Intel%20X540--T2-TPACKET__V3%20%7C%20942%20Mbps%20%7C%200%20Drops-ff8c00?style=flat-square)](#intel-x540-t2-10gbe--dual-grayskull-hardware-integration)
 [![Silicon](https://img.shields.io/badge/Tenstorrent-Dual%20Grayskull%20e150%20%2B%20e75%20(196%20Cores)-3fb950?style=flat-square)](#verified-dual-grayskull-silicon-benchmarks)
 [![Peak Throughput](https://img.shields.io/badge/Peak%20Silicon-123%2C249%20flows%2Fs%20(11.36x)-58a6ff?style=flat-square)](#1-end-to-end-batch-scaling-cpu-vs-e150-vs-e75-vs-dual-196-core)
 [![Detection](https://img.shields.io/badge/AUROC-1.0000%20%7C%20Family--ID%20100%25-bc8cff?style=flat-square)](#recursive-self-improving-adversarial-audit-cycles-03)
@@ -92,9 +93,10 @@ tt-neuro-ctl serve-metrics --port 9199
 # Live interactive wire-simulator stream on CPU AVX2
 tt-neuro-tui
 
-# Live Dual-Card Tenstorrent Grayskull 196-Core hardware TUI
+# Live Dual-Card Tenstorrent Grayskull 196-Core hardware TUI (simulated or live Intel X540-T2 NIC!)
 export TT_METAL_HOME="/path/to/tt-metal" ARCH_NAME="grayskull"
 ./bin/tt-neuro-tui-tt --tt --theme phosphor --tab silicon
+sudo -E ./bin/tt-neuro-tui-tt --tt --iface enp12s0f0 --fanout 4 --tab silicon
 
 # Inspect a real PCAP capture interactively
 tt-neuro-tui --pcap capture.pcap --tab alerts --theme cyberpunk
@@ -137,6 +139,45 @@ tt-neuro-tui --export-svg screenshots/
 | **Hard Adversarial Red-Team Suite** | **`8 / 8 PASS`** (`100%` IPv6+VLAN, `0.0%` OOD Burst FPR) | Jittered C2, Type-A DNS, 16-bot scan, 443 bypass, IPv6 SYN6/ICMPv6 |
 | **Compiled Hot-Path DPI Speed** | **`3.20 M pkts/s`** (Rust fuzz) / **`421 kPkts/s`** (C++20 flow ingest) | `#![forbid(unsafe_code)]` Rust crate + ASan/UBSan clean C++20 |
 | **Hardware Stability** | **`0` PCIe AER errors**, `DEVICES_FREE` verified | `flock()` single-process UMD guard + clean RAII `CloseDevices` |
+| **Intel X540-T2 Wire-to-Silicon** | **`16,404 / 16,404` (`100%`)** @ `942.7 Mbps` peak, **`0` drops** | `TPACKET_V3` + 16q RSS -> Dual Grayskull (`FPR=0.17%`, `100%` Family-ID, **`+0.34%`** shared-switch delta) |
+
+---
+
+## Intel X540-T2 10GbE <-> Dual-Grayskull Hardware Integration
+
+`tt-neuro-netsec` includes a zero-subprocess, kernel-native **Intel X540-AT2 (`8086:1528`, `ixgbe`)** capture and telemetry subsystem (`include/x540_nic.hpp`, `src/x540_integration_suite.cpp`) that pairs **Linux `AF_PACKET` `TPACKET_V3` zero-copy mmap rings + `PACKET_FANOUT_HASH`** with live `SIOCETHTOOL` hardware counter & PCIe fabric locality auditing.
+
+![Intel X540-T2 to Dual Grayskull PCIe Pipeline](diagrams/05_x540_grayskull_pcie_pipeline.png)
+
+### Empirical 6-Stage Physical Wire Integration Results (`spinoza`)
+
+Verified end-to-end across **physical Intel X540-T2 Port 0 (`enp12s0f0`, `0000:0c:00.0`) -> copper switch -> Port 1 (`enp12s0f1`, `0000:0c:00.1`) -> `TPACKET_V3` -> Dual-Card Tenstorrent Grayskull (`e150` 108c + `e75` 88c = 196 cores)** (raw CSV: [`data/x540_grayskull_integration.csv`](data/x540_grayskull_integration.csv)):
+
+![Intel X540-T2 <-> Dual Grayskull Integration Plot](plots/06_x540_grayskull_wire_integration.png)
+
+| Stage | Physical Hardware Test | Measured Result | Kernel Drops / NIC Missed / AER | Status |
+|---|---|---|---|---|
+| **Stage 1** | PCIe Fabric & X540/Grayskull Audit | Both X540 ports UP `1000Mbps`, `fw 0x8000052f`, `16q` RSS, `PCIe Gen2 x2`; detected **Shared PCIe Switch `[0000:0a:00.0]` with Grayskull `e75`** | `0` / `0` / **`0`** | **PASS** |
+| **Stage 2** | Passive Live LAN (`enp12s0f0`, 4w `FANOUT_HASH`) | Zero-copy `TPACKET_V3` mmap capture straight into Dual-Grayskull | `0` / `0` / **`0`** | **PASS** |
+| **Stage 3** | Closed-Loop Physical Wire 10-Class Cyber Detection (`f0 -> f1 -> 196c Silicon`) | **`16,404 / 16,404` (`100.00%`)** delivery @ `458.3 Mbps` (`16/16` RSS queues); **`97,422 flows/s`** (`10.26 ms`); **`AUROC = 1.0000`**, **`Recall = 1.0000`**, **`FPR = 0.17%`**, **`100.00%` (`400/400`) Family-ID**, `99.90%` Silicon-CPU parity | `0` / `0` / **`0`** | **PASS** |
+| **Stage 4** | Multi-Queue `TPACKET_V3` `PACKET_FANOUT_HASH` Stress (`1, 2, 4, 8` workers) | **`16,000 / 16,000` (`100.0%`)** on all 4 runs, peaking at **`923.7–942.7 Mbps`** (`80.1–81.7 kPkts/s`, ~99% 1GbE payload ceiling), all `16/16` X540 RSS queues active | `0` / `0` / **`0`** | **PASS** |
+| **Stage 5** | Native IPv6 TCP SYN Wire Path (`f0 -> f1`) | **`400 / 400` (`100.0%`)** native IPv6 frames parsed cleanly | `0` / `0` / **`0`** | **PASS** |
+| **Stage 6** | **Shared-PCIe-Switch Contention Stress** (`X540 [0c:00.{0,1}]` Wire Blast \|\| `Dual Grayskull [01:00.0 + 10:00.0]`) | Dual-Grayskull `p50`: **`17.05 ms` -> `17.11 ms` (`+0.34%` delta, `116,735 flows/s`)** while simultaneously blasting **`878.3 Mbps`** (`30,912` wire frames) across shared switch `[0000:0a:00.0]` | `0` / `0` / **`0` (all 4 PCIe devices)** | **PASS** |
+
+### Real-Wire Hardware Findings Caught & Solved
+1. **IEEE 802.3 60-Byte Minimum Ethernet MAC Padding (`include/packet_dpi.hpp`):** Physical X540 wire transmission pads 54-byte TCP SYN/ACK frames to 60 bytes; stripping trailing MAC zero-padding via IPv4 `tot_len` / IPv6 `pay_len` reduced real-wire parser drift to **0/556 field diffs** (`100.00%` software-vs-wire parity).
+2. **Asymmetric 16-Queue Toeplitz RSS Detection (`ETHTOOL_GRSSH`):** Default `ixgbe` Toeplitz keys (`db:5e:37:19...`) produced `3,161` cross-queue `A->B` vs `B->A` inversions across 16 CPU NAPI softirqs; `hw-info` now automatically audits Toeplitz symmetry and advises symmetric key programming (`sudo ethtool -X enp12s0f1 hkey 6d:5a:6d:5a:...`).
+3. **Cross-UID `fs.protected_regular=2` UMD Lock Fix (`include/tt_grayskull_backend.hpp`):** Opening `/tmp/grayskull_tt_metal_umd.lock` with `O_RDONLY` first allows seamless `sudo CAP_NET_RAW` + non-root `flock()` interoperability on hardened Linux kernels.
+
+```sh
+# Build & run the full 6-stage Intel X540-T2 <-> Dual-Grayskull hardware suite
+make x540-suite x540-suite-tt
+sudo -E ./bin/x540_integration_suite_tt --tx enp12s0f0 --rx enp12s0f1
+
+# Live zero-copy TPACKET_V3 inspection & TUI directly on X540-T2
+sudo -E ./bin/tt-neuro-netsec-tt inspect --iface enp12s0f0 --fanout 4 --duration 10 --backend tt-dual
+sudo -E ./bin/tt-neuro-tui-tt --tt --iface enp12s0f0 --fanout 4 --tab silicon
+```
 
 ---
 

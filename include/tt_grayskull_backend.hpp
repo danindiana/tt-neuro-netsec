@@ -268,7 +268,12 @@ class TTGrayskullBackend {
     }
 
     void acquire_umd_lock() {
-        lock_fd_ = ::open("/tmp/grayskull_tt_metal_umd.lock", O_CREAT | O_RDWR, 0666);
+        // Open O_RDONLY first (without O_CREAT) so Linux fs.protected_regular=2 allows
+        // cross-UID flock() between non-root and sudo CAP_NET_RAW invocations.
+        lock_fd_ = ::open("/tmp/grayskull_tt_metal_umd.lock", O_RDONLY);
+        if (lock_fd_ < 0) {
+            lock_fd_ = ::open("/tmp/grayskull_tt_metal_umd.lock", O_CREAT | O_RDONLY, 0666);
+        }
         if (lock_fd_ < 0) throw std::runtime_error("Failed to open /tmp/grayskull_tt_metal_umd.lock");
         if (::flock(lock_fd_, LOCK_EX | LOCK_NB) != 0) {
             ::close(lock_fd_);

@@ -9,10 +9,13 @@
 #include "traffic_gen.hpp"
 #include "tt_grayskull_backend.hpp"
 #include "tt_telemetry.hpp"
+#include "x540_nic.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <cstring>
 #include <memory>
+#include <mutex>
 
 struct tt_neuro_ctx {
     netsec::FlowEngine          flow_engine;
@@ -218,6 +221,68 @@ int tt_neuro_read_telemetry(int dev_id, tt_neuro_telemetry_c* out) {
     out->aiclk_mhz = t.aiclk_mhz;
     out->aer_total = t.aer_total;
     std::snprintf(out->board_type, sizeof(out->board_type), "%s", t.board_type.c_str());
+    return 0;
+}
+
+size_t tt_neuro_read_x540_telemetry(tt_neuro_nic_telemetry_c* out_arr, size_t max_out) {
+    if (!out_arr || max_out == 0) return 0;
+    auto nics = netsec::X540NicInventory::discover(true);
+    size_t n = std::min(nics.size(), max_out);
+    for (size_t i = 0; i < n; ++i) {
+        const auto& s = nics[i];
+        auto& d = out_arr[i];
+        std::memset(&d, 0, sizeof(d));
+        std::snprintf(d.ifname, sizeof(d.ifname), "%s", s.ifname.c_str());
+        std::snprintf(d.driver, sizeof(d.driver), "%s", s.driver.c_str());
+        std::snprintf(d.fw_version, sizeof(d.fw_version), "%s", s.fw_version.c_str());
+        std::snprintf(d.pci_bdf, sizeof(d.pci_bdf), "%s", s.pci_bdf.c_str());
+        std::snprintf(d.mac_addr, sizeof(d.mac_addr), "%s", s.mac_addr.c_str());
+        std::snprintf(d.ipv4_addr, sizeof(d.ipv4_addr), "%s", s.ipv4_addr.c_str());
+        std::snprintf(d.pcie_speed, sizeof(d.pcie_speed), "%s", s.link_speed_pcie.c_str());
+        std::snprintf(d.tt_locality, sizeof(d.tt_locality), "%s", s.tt_locality_summary.c_str());
+        d.pcie_width        = s.pcie_width;
+        d.pcie_max_width    = s.pcie_max_width;
+        d.link_mbps         = s.link_mbps;
+        d.rss_queues        = s.rss_queues_cur;
+        d.rx_ring_cur       = s.rx_ring_cur;
+        d.rx_ring_max       = s.rx_ring_max;
+        d.is_x540           = s.is_x540 ? 1 : 0;
+        d.link_up           = s.link_up ? 1 : 0;
+        d.hw_timestamping   = s.hw_timestamping ? 1 : 0;
+        d.shares_tt1_switch = s.shares_switch_with_tt1 ? 1 : 0;
+        d.rx_packets        = s.rx_packets;
+        d.tx_packets        = s.tx_packets;
+        d.rx_bytes          = s.rx_bytes;
+        d.tx_bytes          = s.tx_bytes;
+        d.rx_missed_errors  = s.rx_missed_errors;
+        d.rx_crc_errors     = s.rx_crc_errors;
+        d.fdir_match        = s.fdir_match;
+        d.aer_total         = s.aer_total;
+    }
+    return n;
+}
+
+int tt_neuro_capture_tpacket_v3(tt_neuro_ctx_t* ctx, const char* iface, double duration_sec,
+                                uint32_t workers, uint64_t max_pkts,
+                                uint64_t* out_pkts, uint64_t* out_drops) {
+    if (!ctx || !iface || !*iface) return -1;
+    netsec::TPacketV3Config cfg;
+    cfg.iface         = iface;
+    cfg.num_workers   = std::clamp(workers, 1u, 16u);
+    cfg.retire_tov_ms = 10;
+    cfg.rx_only       = true;
+    std::atomic<bool> stop{false};
+    std::mutex mu;
+    auto st = netsec::TPacketV3Capture::capture(
+        cfg, duration_sec, max_pkts, stop,
+        [&](uint32_t, double ts, const uint8_t* frame, uint32_t cap_len, uint32_t wire_len) {
+            auto pp = netsec::parse_ethernet_packet(frame, cap_len, wire_len, ts);
+            std::lock_guard<std::mutex> lk(mu);
+            ctx->flow_engine.ingest(pp);
+        });
+    if (out_pkts)  *out_pkts  = st.packets_captured;
+    if (out_drops) *out_drops = st.kernel_drops;
+    if (!st.error_msg.empty()) return st.permission_error ? -2 : -3;
     return 0;
 }
 

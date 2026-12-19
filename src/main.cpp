@@ -12,6 +12,7 @@
 #include "traffic_gen.hpp"
 #include "tt_grayskull_backend.hpp"
 #include "tt_telemetry.hpp"
+#include "x540_nic.hpp"
 
 #include <atomic>
 #include <chrono>
@@ -20,6 +21,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -79,9 +81,11 @@ struct CliArgs {
     uint32_t    attacks  = 40;
     uint32_t    epochs   = 45;
     uint32_t    batches  = 25;
+    uint32_t    fanout   = 1;
     uint64_t    seed     = 2026;
     bool        demo     = false;
     bool        dual     = false;
+    bool        promisc  = false;
 };
 
 static CliArgs parse_args(int argc, char** argv) {
@@ -109,9 +113,11 @@ static CliArgs parse_args(int argc, char** argv) {
         else if (s == "--attacks")  a.attacks  = static_cast<uint32_t>(std::stoul(next()));
         else if (s == "--epochs")   a.epochs   = static_cast<uint32_t>(std::stoul(next()));
         else if (s == "--batches")  a.batches  = static_cast<uint32_t>(std::stoul(next()));
+        else if (s == "--fanout")   a.fanout   = static_cast<uint32_t>(std::stoul(next()));
         else if (s == "--seed")     a.seed     = std::stoull(next());
         else if (s == "--demo")     a.demo     = true;
         else if (s == "--dual")     a.dual     = true;
+        else if (s == "--promisc")  a.promisc  = true;
     }
     return a;
 }
@@ -150,6 +156,23 @@ static int cmd_hw_info() {
                   << " | Power=" << c.power_w << " W"
                   << " | AICLK=" << std::setprecision(0) << c.aiclk_mhz << " MHz"
                   << " | AER=" << c.aer_total << "\n";
+    }
+    auto nics = X540NicInventory::discover(true);
+    std::cout << "Intel X540-T2 10GbE    : " << nics.size() << " port(s)\n";
+    for (const auto& n : nics) {
+        std::cout << "  [" << n.ifname << "] " << n.driver << " fw=" << n.fw_version
+                  << " | BDF=" << n.pci_bdf
+                  << " | Link=" << (n.link_up ? "UP " : "DOWN ") << n.link_mbps << "Mbps"
+                  << " | PCIe=" << n.link_speed_pcie << " x" << n.pcie_width << "/x" << n.pcie_max_width
+                  << " | RSS=" << n.rss_queues_cur << "q"
+                  << " | Ring=" << n.rx_ring_cur << "/" << n.rx_ring_max
+                  << " | RX=" << n.rx_packets << " Missed=" << n.rx_missed_errors
+                  << " AER=" << n.aer_total << "\n"
+                  << "      MAC=" << n.mac_addr << " IPv4=" << (n.ipv4_addr.empty() ? "-" : n.ipv4_addr)
+                  << " | HW-TS=" << (n.hw_timestamping ? "YES" : "NO")
+                  << " | RSS-Key=" << (n.rss_key_prefix.empty() ? "-" : n.rss_key_prefix)
+                  << (n.rss_symmetric ? " (SYMMETRIC)" : " (ASYMMETRIC -> tip: ethtool -X hkey 6d:5a:...)")
+                  << "\n      Locality: " << n.tt_locality_summary << "\n";
     }
     return 0;
 }
@@ -239,16 +262,32 @@ static int cmd_inspect(const CliArgs& a) {
     } else if (!a.iface.empty()) {
         source_name = "iface:" + a.iface;
         std::signal(SIGINT, sigint_handler);
-        std::cerr << "[inspect] Live AF_PACKET capture on " << a.iface << " for " << a.duration << "s...\n";
-        auto res = LiveCapture::capture_interface(a.iface, a.duration, 0, g_stop,
-            [&](double ts, const uint8_t* data, uint32_t len) {
-                ParsedPacket p = parse_ethernet_packet(data, len, len, ts);
-                if (pf.matches(p)) fe.ingest(p);
-                ++total_pkts;
+        TPacketV3Config tcfg;
+        tcfg.iface       = a.iface;
+        tcfg.num_workers = std::clamp(a.fanout, 1u, 16u);
+        tcfg.promiscuous = a.promisc;
+        tcfg.rx_only     = true;
+        std::cerr << "[inspect] Zero-copy TPACKET_V3 capture on " << a.iface
+                  << " (workers=" << tcfg.num_workers << ", duration=" << a.duration << "s)...\n";
+        std::mutex fe_mu;
+        auto res = TPacketV3Capture::capture(tcfg, a.duration, 0, g_stop,
+            [&](uint32_t, double ts, const uint8_t* data, uint32_t cap, uint32_t wire) {
+                ParsedPacket p = parse_ethernet_packet(data, cap, wire, ts);
+                if (pf.matches(p)) {
+                    std::lock_guard<std::mutex> lk(fe_mu);
+                    fe.ingest(p);
+                }
             });
+        total_pkts = res.packets_captured;
         if (!res.error_msg.empty()) {
             std::cerr << "[inspect] " << res.error_msg << "\n";
             if (!a.demo) return 1;
+        } else {
+            std::cerr << "[inspect] Captured " << res.packets_captured << " pkts ("
+                      << std::fixed << std::setprecision(1) << (res.bytes_captured / 1024.0)
+                      << " KiB, VLAN_rebuilt=" << res.vlan_reconstructed
+                      << ", kernel_drops=" << res.kernel_drops << ") in "
+                      << std::setprecision(2) << res.elapsed_sec << "s\n";
         }
     } else {
         // Self-contained live demonstration stream

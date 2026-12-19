@@ -3,13 +3,21 @@ use clap::Parser;
 #[derive(Debug, Clone, Parser)]
 #[command(
     name = "tt-neuro-tui",
-    version = "1.2.0",
+    version = "1.3.0",
     about = "Real-time Ratatui TUI for the tt-neuro-netsec Tenstorrent Grayskull neuromorphic security ensemble"
 )]
 pub struct Cli {
     /// Input .pcap file to replay into the 5-expert neuromorphic ensemble
     #[arg(long)]
     pub pcap: Option<String>,
+
+    /// Live Linux network interface for zero-copy TPACKET_V3 capture (e.g. enp12s0f0, enp12s0f1)
+    #[arg(long)]
+    pub iface: Option<String>,
+
+    /// Multi-queue PACKET_FANOUT_HASH worker count for --iface capture (1..16)
+    #[arg(long, default_value_t = 2)]
+    pub fanout: u32,
 
     /// Path to .ttneuro trained model weights (auto-trains baseline if absent)
     #[arg(long, default_value = "models/default.ttneuro")]

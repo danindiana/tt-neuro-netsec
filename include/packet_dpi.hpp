@@ -384,6 +384,10 @@ inline ParsedPacket parse_ethernet_packet(const uint8_t* data, size_t cap_len,
         uint16_t tot_len = detail::rd_be16(data + off + 2);
         if (tot_len < ihl) { pkt.malformed = true; return pkt; }
         l3_end = std::min(cap_len, off + static_cast<size_t>(tot_len));
+        // Strip IEEE 802.3 60-byte minimum Ethernet MAC padding on physical NIC wire captures
+        if (pkt.wire_len <= 64 && l3_end < pkt.wire_len) {
+            pkt.wire_len = static_cast<uint32_t>(l3_end);
+        }
 
         uint16_t frag = detail::rd_be16(data + off + 6);
         pkt.ip_fragmented = ((frag & 0x3FFFu) != 0); // MF or non-zero offset
@@ -405,6 +409,9 @@ inline ParsedPacket parse_ethernet_packet(const uint8_t* data, size_t cap_len,
         std::memcpy(pkt.dst_ip.data(), data + off + 24, 16);
         off += 40;
         l3_end = std::min(cap_len, off + static_cast<size_t>(pay_len));
+        if (pkt.wire_len <= 64 && l3_end < pkt.wire_len) {
+            pkt.wire_len = static_cast<uint32_t>(l3_end);
+        }
 
         for (int ext_hops = 0; ext_hops < 8; ++ext_hops) {
             if (next_hdr == 0 || next_hdr == 43 || next_hdr == 60) {

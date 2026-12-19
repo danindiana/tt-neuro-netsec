@@ -3,7 +3,7 @@
   <circle cx="20" cy="17" r="5.5" fill="#ff5f56"/>
   <circle cx="38" cy="17" r="5.5" fill="#ffbd2e"/>
   <circle cx="56" cy="17" r="5.5" fill="#27c93f"/>
-  <text x="602.0" y="21" fill="#8b949e" font-family="'DejaVu Sans Mono','Liberation Mono',monospace" font-size="12" text-anchor="middle">tt-neuro-tui v1.2.0 — 3:Neuromorphic Experts [Dracula]</text>
+  <text x="602.0" y="21" fill="#8b949e" font-family="'DejaVu Sans Mono','Liberation Mono',monospace" font-size="12" text-anchor="middle">tt-neuro-tui v1.3.0 — 3:Neuromorphic Experts [Dracula]</text>
   <g>
     <rect x="14.0" y="34.0" width="1176.3" height="17.1" fill="#282a36"/>
     <rect x="14.0" y="50.8" width="252.3" height="17.1" fill="#282a36"/>
@@ -51,7 +51,7 @@
   <g font-family="'DejaVu Sans Mono','Liberation Mono','Courier New',monospace" font-size="13.2" xml:space="preserve">
     <path d="M 22.4 42.4 L 18.2 42.4 L 18.2 50.8" fill="none" stroke="#bd93f9" stroke-width="1.2"/>
     <text x="30.8" y="46.8" fill="#8be9fd" font-weight="bold">tt-neuro-netsec</text>
-    <text x="165.2" y="46.8" fill="#6272a4">v1.2.0</text>
+    <text x="165.2" y="46.8" fill="#6272a4">v1.3.0</text>
     <text x="224.0" y="46.8" fill="#50fa7b" font-weight="bold">[GRAYSKULL SILICON]</text>
     <line x1="392.0" y1="42.4" x2="400.4" y2="42.4" stroke="#bd93f9" stroke-width="1.2"/>
     <line x1="400.4" y1="42.4" x2="408.8" y2="42.4" stroke="#bd93f9" stroke-width="1.2"/>

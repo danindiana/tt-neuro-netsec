@@ -24,7 +24,7 @@ constexpr uint32_t AE_LATENT      = 32;   // 1 tile
 constexpr uint32_t HDC_DIM        = 2048; // 64 tiles (exact multiple of 512 for 8-bank DRAM!)
 constexpr uint32_t HDC_MAX_PROTOS = 32;   // 1 tile wide
 
-constexpr const char* TT_NEURO_VERSION = "1.2.0";
+constexpr const char* TT_NEURO_VERSION = "1.3.0";
 
 enum class AttackClass : uint8_t {
     Benign            = 0,

@@ -9,12 +9,21 @@ use crate::ffi::CardTelemetry;
 
 pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
     let th = app.theme;
+    let show_nic = !app.nics.is_empty() && area.height >= 18;
     let rows = Layout::default()
         .direction(Direction::Vertical)
-        .constraints([
-            Constraint::Length(3), // Dual-Card Topology Banner
-            Constraint::Min(14),   // Two Side-by-Side Card Panels (e150 + e75)
-        ])
+        .constraints(if show_nic {
+            vec![
+                Constraint::Length(3), // Dual-Card Topology Banner
+                Constraint::Min(12),   // Two Side-by-Side Card Panels (e150 + e75)
+                Constraint::Length(4), // Intel X540-T2 10GbE Dual-Port PCIe & RSS Strip
+            ]
+        } else {
+            vec![
+                Constraint::Length(3),
+                Constraint::Min(12),
+            ]
+        })
         .split(area);
 
     let banner = Paragraph::new(Line::from(vec![
@@ -59,6 +68,49 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
 
     draw_card_panel(frame, app, cols[0], &c0, &h0, 12, 9, 170.0, "PCIe Gen4 x16 | 58% Slice | 109.0k flows/s solo", th.ok);
     draw_card_panel(frame, app, cols[1], &c1, &h1, 11, 8, 56.0, "PCIe Gen3 x4  | 42% Slice | 3,753 flows/J @ 26W", th.secondary);
+
+    if show_nic {
+        let mut nic_lines = Vec::new();
+        for n in app.nics.iter().take(2) {
+            let link_col = if n.link_up { th.ok } else { th.warn };
+            let aer_col = if n.aer_total == 0 && n.rx_missed_errors == 0 { th.ok } else { th.crit };
+            nic_lines.push(Line::from(vec![
+                Span::styled(format!(" {:10}", n.ifname), Style::default().fg(th.primary).add_modifier(Modifier::BOLD)),
+                Span::styled(format!("{} ", n.pci_bdf), Style::default().fg(th.muted)),
+                Span::styled(
+                    format!("{} {}M ", if n.link_up { "UP" } else { "DN" }, n.link_mbps),
+                    Style::default().fg(link_col).add_modifier(Modifier::BOLD),
+                ),
+                Span::styled(
+                    format!("PCIe:x{}/x{} RSS:{}q Ring:{}/{} ", n.pcie_width, n.pcie_max_width, n.rss_queues, n.rx_ring_cur, n.rx_ring_max),
+                    Style::default().fg(th.fg),
+                ),
+                Span::styled(
+                    format!("RX:{} TX:{} ", n.rx_packets, n.tx_packets),
+                    Style::default().fg(th.secondary),
+                ),
+                Span::styled(
+                    format!("Miss:{} AER:{} ", n.rx_missed_errors, n.aer_total),
+                    Style::default().fg(aer_col).add_modifier(Modifier::BOLD),
+                ),
+                Span::styled(
+                    if n.tt_locality.contains("SHARED") { "[Shared Switch -> e75]" } else { "[Root-Separate]" },
+                    Style::default().fg(th.accent),
+                ),
+            ]));
+        }
+        let nic_box = Paragraph::new(nic_lines).block(
+            Block::default()
+                .borders(Borders::ALL)
+                .border_style(Style::default().fg(th.primary))
+                .style(Style::default().bg(th.panel_bg))
+                .title(Span::styled(
+                    " Intel X540-T2 10GbE Dual-Port PCIe Fabric (ixgbe TPACKET_V3 + 16-Queue RSS) ",
+                    Style::default().fg(th.primary).add_modifier(Modifier::BOLD),
+                )),
+        );
+        frame.render_widget(nic_box, rows[2]);
+    }
 }
 
 #[allow(clippy::too_many_arguments)]

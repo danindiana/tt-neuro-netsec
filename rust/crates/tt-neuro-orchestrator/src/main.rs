@@ -62,6 +62,43 @@ impl Default for TtNeuroTelemetryC {
     }
 }
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct TtNeuroNicTelemetryC {
+    ifname: [c_char; 32],
+    driver: [c_char; 32],
+    fw_version: [c_char; 32],
+    pci_bdf: [c_char; 32],
+    mac_addr: [c_char; 24],
+    ipv4_addr: [c_char; 24],
+    pcie_speed: [c_char; 24],
+    tt_locality: [c_char; 128],
+    pcie_width: u32,
+    pcie_max_width: u32,
+    link_mbps: i32,
+    rss_queues: u32,
+    rx_ring_cur: u32,
+    rx_ring_max: u32,
+    is_x540: u8,
+    link_up: u8,
+    hw_timestamping: u8,
+    shares_tt1_switch: u8,
+    rx_packets: u64,
+    tx_packets: u64,
+    rx_bytes: u64,
+    tx_bytes: u64,
+    rx_missed_errors: u64,
+    rx_crc_errors: u64,
+    fdir_match: u64,
+    aer_total: u64,
+}
+
+impl Default for TtNeuroNicTelemetryC {
+    fn default() -> Self {
+        unsafe { std::mem::zeroed() }
+    }
+}
+
 extern "C" {
     fn tt_neuro_create() -> *mut TtNeuroCtx;
     fn tt_neuro_destroy(ctx: *mut TtNeuroCtx);
@@ -71,6 +108,7 @@ extern "C" {
     fn tt_neuro_ingest_ethernet(ctx: *mut TtNeuroCtx, frame: *const u8, len: usize, ts_sec: f64) -> c_int;
     fn tt_neuro_flush_and_evaluate(ctx: *mut TtNeuroCtx, out: *mut TtNeuroVerdictC, max_out: usize) -> usize;
     fn tt_neuro_read_telemetry(dev_id: c_int, out: *mut TtNeuroTelemetryC) -> c_int;
+    fn tt_neuro_read_x540_telemetry(out_arr: *mut TtNeuroNicTelemetryC, max_out: usize) -> usize;
     fn tt_neuro_class_name(cls_id: u8) -> *const c_char;
     fn tt_neuro_feature_name(feat_idx: u32) -> *const c_char;
     fn tt_neuro_version() -> *const c_char;
@@ -107,7 +145,7 @@ fn print_help() {
 }
 
 fn cmd_telemetry() {
-    println!("=== tt-neuro-ctl (Rust) Live Tenstorrent Hardware Telemetry ===");
+    println!("=== tt-neuro-ctl (Rust) Live Tenstorrent & Intel X540-T2 Telemetry ===");
     for dev in 0..4 {
         let mut t = TtNeuroTelemetryC::default();
         let rc = unsafe { tt_neuro_read_telemetry(dev, &mut t) };
@@ -118,6 +156,20 @@ fn cmd_telemetry() {
                 t.dev_id, board, t.temp_c, t.power_w, t.aiclk_mhz, t.aer_total
             );
         }
+    }
+    let mut nics = [TtNeuroNicTelemetryC::default(); 8];
+    let n_nics = unsafe { tt_neuro_read_x540_telemetry(nics.as_mut_ptr(), nics.len()) };
+    for n in &nics[..n_nics] {
+        let ifn = c_str_to_string(n.ifname.as_ptr());
+        let bdf = c_str_to_string(n.pci_bdf.as_ptr());
+        let fw = c_str_to_string(n.fw_version.as_ptr());
+        let loc = c_str_to_string(n.tt_locality.as_ptr());
+        let st = if n.link_up != 0 { "UP" } else { "DOWN" };
+        println!(
+            "  [X540 {ifn}] BDF={bdf} fw={fw} | Link={st} {}Mbps | PCIe=x{}/x{} | RSS={}q | RX={} Missed={} AER={}",
+            n.link_mbps, n.pcie_width, n.pcie_max_width, n.rss_queues, n.rx_packets, n.rx_missed_errors, n.aer_total
+        );
+        println!("      Locality: {loc}");
     }
 }
 
@@ -272,6 +324,26 @@ fn build_prometheus_metrics() -> String {
             out.push_str(&format!("tt_neuro_card_power_watts{{device=\"{dev}\",board=\"{b}\"}} {:.2}\n", t.power_w));
             out.push_str(&format!("tt_neuro_card_aiclk_mhz{{device=\"{dev}\",board=\"{b}\"}} {:.0}\n", t.aiclk_mhz));
             out.push_str(&format!("tt_neuro_card_pcie_aer_total{{device=\"{dev}\",board=\"{b}\"}} {}\n", t.aer_total));
+        }
+    }
+    let mut nics = [TtNeuroNicTelemetryC::default(); 8];
+    let n_nics = unsafe { tt_neuro_read_x540_telemetry(nics.as_mut_ptr(), nics.len()) };
+    if n_nics > 0 {
+        out.push_str("# HELP tt_neuro_nic_link_mbps Intel X540-T2 negotiated link speed Mbps\n");
+        out.push_str("# TYPE tt_neuro_nic_link_mbps gauge\n");
+        out.push_str("# HELP tt_neuro_nic_rx_packets Intel X540-T2 total RX packets\n");
+        out.push_str("# TYPE tt_neuro_nic_rx_packets counter\n");
+        out.push_str("# HELP tt_neuro_nic_rx_missed_errors Intel X540-T2 hardware RX missed errors\n");
+        out.push_str("# TYPE tt_neuro_nic_rx_missed_errors counter\n");
+        out.push_str("# HELP tt_neuro_nic_pcie_aer_total Intel X540-T2 PCIe AER error count\n");
+        out.push_str("# TYPE tt_neuro_nic_pcie_aer_total counter\n");
+        for n in &nics[..n_nics] {
+            let ifn = c_str_to_string(n.ifname.as_ptr());
+            let bdf = c_str_to_string(n.pci_bdf.as_ptr());
+            out.push_str(&format!("tt_neuro_nic_link_mbps{{iface=\"{ifn}\",bdf=\"{bdf}\"}} {}\n", n.link_mbps));
+            out.push_str(&format!("tt_neuro_nic_rx_packets{{iface=\"{ifn}\",bdf=\"{bdf}\"}} {}\n", n.rx_packets));
+            out.push_str(&format!("tt_neuro_nic_rx_missed_errors{{iface=\"{ifn}\",bdf=\"{bdf}\"}} {}\n", n.rx_missed_errors));
+            out.push_str(&format!("tt_neuro_nic_pcie_aer_total{{iface=\"{ifn}\",bdf=\"{bdf}\"}} {}\n", n.aer_total));
         }
     }
     if let Ok(load) = fs::read_to_string("/proc/loadavg") {

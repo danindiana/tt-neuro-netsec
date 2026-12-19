@@ -51,3 +51,10 @@ All measurements below were captured directly on physical **Tenstorrent Grayskul
   - Passed 20-layout headless multi-resolution verification (`80x24`, `100x30`, `120x36`, `160x45` × 5 tabs, `0` panics) directly against `Grayskull dev0 (12x9=108c) + dev1 (11x8=88c) [DUAL-CARD 196-CORE BALANCED 58/42]` with `DEVICES_FREE` post-run.
   - Exported 5 XML-validated, pixel-inspected vector SVG screenshots into [`screenshots/`](../../screenshots/) with live Dual-Grayskull telemetry (`e150 1202 MHz 43.0W 28.3C`, `e75 1000 MHz 24.0W 35.5C`, `AER=0`) and `0/40 (0.0% FPR)` on OOD benign 4K/CDN burst injection.
   - Verified Rust unit suite (`6/6` tests including hostile terminal sizes `24x8..220x60`, Unicode/empty filters, JSONL export, and XML escaping) + live VT100 PTY 11-keystroke smoke test (`exit_code=0`, `alt_enter=True`, `alt_leave=True`) + `--pcap` replay.
+
+- **Deep Intel X540-T2 10GbE (`ixgbe`) <-> Dual-Card Grayskull 196-Core Integration Suite (`v1.3.0`):**
+  - `9/9` live hardware stages PASSED (`data/x540_grayskull_integration.csv`), `0` kernel drops, `0` NIC `rx_missed_errors`, `0` PCIe AER across all 4 PCIe endpoints (`0c:00.0`, `0c:00.1`, `01:00.0`, `10:00.0`).
+  - Stage 3 physical copper-wire closed-loop (`enp12s0f0 -> switch -> enp12s0f1 -> Dual Grayskull`): `16,404/16,404` (`100.00%`) frames delivered @ `458.28 Mbps`, `16/16` RSS queues active, `97,422 flows/s` (`10.26 ms`), `AUROC=1.0000`, `Recall=1.0000`, `FPR=0.17%`, `100.00%` (`400/400`) 10-class Family-ID.
+  - Stage 4 `TPACKET_V3` `PACKET_FANOUT_HASH` scaling (`1, 2, 4, 8` workers): `16,000/16,000` (`100.0%`) on all 4 runs, `897.1–923.7 Mbps` (peaking `942.7 Mbps` / `81.7 kPkts/s`), `0` drops.
+  - Stage 6 simultaneous shared-PCIe-switch contention stress (`X540` `878.3 Mbps` || `Dual Grayskull 196c`): `p50 = 17.05 ms -> 17.11 ms` (`+0.34%` delta, `116,735 flows/s`), `0` AER.
+  - Integrated live X540 telemetry + `--iface` `TPACKET_V3` capture directly into `tt-neuro-netsec`, Rust `tt-neuro-ctl` (CLI + Prometheus `/metrics`), and Rust Ratatui `tt-neuro-tui` / `tt-neuro-tui-tt`.

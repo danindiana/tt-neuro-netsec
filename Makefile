@@ -55,7 +55,7 @@ LDFLAGS_TT    := -stdlib=libc++ -lc++ -lc++abi \
 
 STATIC_LIBS   := lib/libnetsec_dpi.a lib/libnetsec_flow.a lib/libnetsec_neuro.a lib/libnetsec_tt.a
 
-.PHONY: all libs cpu tt rust rust-tt test test-asan clean
+.PHONY: all libs cpu tt rust rust-tt x540-suite x540-suite-tt test test-asan clean
 
 all: libs cpu rust
 
@@ -107,6 +107,15 @@ tt: bin/tt-neuro-netsec-tt
 
 bin/tt-neuro-netsec-tt: src/main.cpp $(HEADERS) | bin
 	$(CXX_TT) $(CXXFLAGS_TT) -o $@ src/main.cpp $(LDFLAGS_TT)
+
+# Deep Intel X540-T2 <-> Dual Grayskull Hardware Integration Suite
+x540-suite: bin/x540_integration_suite
+bin/x540_integration_suite: src/x540_integration_suite.cpp $(HEADERS) | bin
+	$(CXX_CPU) $(CXXFLAGS_CPU) -o $@ src/x540_integration_suite.cpp $(LDFLAGS_CPU)
+
+x540-suite-tt: bin/x540_integration_suite_tt
+bin/x540_integration_suite_tt: src/x540_integration_suite.cpp $(HEADERS) | bin
+	$(CXX_TT) $(CXXFLAGS_TT) -o $@ src/x540_integration_suite.cpp $(LDFLAGS_TT)
 
 # Compiled Rust Workspace (tt-neuro-dpi + tt-neuro-ctl + Ratatui tt-neuro-tui)
 rust: lib/libtt_neuro_capi.so | bin

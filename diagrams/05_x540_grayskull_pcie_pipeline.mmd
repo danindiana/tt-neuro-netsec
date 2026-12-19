@@ -1,0 +1,34 @@
+flowchart LR
+    subgraph HostPCIe["spinoza PCIe Root Complex (AMD 0000:00)"]
+        RP1["Root Port 00:01.1\nPCIe Gen4 x16"]
+        RP2["Root Port 00:02.1 -> Switch [0b-13]\n(Shared Bridge 0000:0a:00.0)"]
+    end
+
+    subgraph X540["Intel X540-AT2 Dual-Port 10GbE (ixgbe fw 0x8000052f)"]
+        F0["enp12s0f0 (0000:0c:00.0)\nPCIe Gen2 x2 | 16 RSS Qs\n1000Mbps UP"]
+        F1["enp12s0f1 (0000:0c:00.1)\nPCIe Gen2 x2 | 16 RSS Qs\n1000Mbps UP"]
+    end
+
+    SW["Physical Copper Switch\n(1000BASE-T Wire: 942 Mbps)"]
+
+    subgraph ZeroCopy["Zero-Copy Host Pipeline (C++20 + Rust)"]
+        TP3["AF_PACKET TPACKET_V3\n4 MiB/worker mmap Ring\nPACKET_FANOUT_HASH (1..8w)"]
+        DPI["L2-L7 DPI + IEEE 802.3\n60B Pad Strip + VLAN Rebuild\nFlowEngine (64-D + 8-Step)"]
+        TUI["Rust Ratatui TUI (tt-neuro-tui-tt)\n+ Prometheus tt-neuro-ctl"]
+    end
+
+    subgraph Silicon["Dual-Card Tenstorrent Grayskull (196 Tensix Cores)"]
+        E150["Device 0: Grayskull e150\n0000:01:00.0 | 12x9 = 108c\n1202 MHz | 58% Flow Slice"]
+        E75["Device 1: Grayskull e75\n0000:10:00.0 | 11x8 = 88c\n1000 MHz | 42% Flow Slice"]
+    end
+
+    RP1 --> E150
+    RP2 --> X540
+    RP2 --> E75
+    F0 -- "TX Wire (16,404 pkts)" --> SW
+    SW -- "RX Wire (100% Delivery, 0 Drops)" --> F1
+    F1 --> TP3 --> DPI
+    DPI -- "58% Slice" --> E150
+    DPI -- "42% Slice (+0.34% Shared-Switch Delta)" --> E75
+    E150 --> TUI
+    E75 --> TUI

@@ -8,7 +8,7 @@ use std::time::Instant;
 use anyhow::Result;
 
 use crate::cli::Cli;
-use crate::ffi::{CardTelemetry, NeuroEngine, Verdict};
+use crate::ffi::{CardTelemetry, NeuroEngine, NicTelemetry, Verdict};
 use crate::theme::{Theme, ThemeKind};
 
 pub const HISTORY_LEN: usize = 80;
@@ -73,6 +73,9 @@ pub struct App {
     pub grayskull_active: bool,
     pub source_label: String,
     pub pcap_path: Option<String>,
+    pub iface_name: Option<String>,
+    pub fanout_workers: u32,
+    pub total_kernel_drops: u64,
     pub export_path: String,
 
     pub tab: ActiveTab,
@@ -115,6 +118,7 @@ pub struct App {
 
     // Live hardware telemetry
     pub cards: Vec<CardTelemetry>,
+    pub nics: Vec<NicTelemetry>,
 
     // Ring buffer of latest verdicts (newest first)
     pub verdicts: VecDeque<Verdict>,
@@ -135,11 +139,14 @@ impl App {
         let grayskull_active = engine.is_grayskull_active();
         let (theta, frozen) = engine.homeostasis();
         let cards = NeuroEngine::read_cards_telemetry();
-        let source_label = cli
-            .pcap
-            .as_ref()
-            .map(|p| format!("PCAP: {p}"))
-            .unwrap_or_else(|| "LIVE WIRE SIMULATOR (10-Class Cyber + Benign)".to_string());
+        let nics = NeuroEngine::read_x540_telemetry();
+        let source_label = if let Some(ref p) = cli.pcap {
+            format!("PCAP: {p}")
+        } else if let Some(ref iface) = cli.iface {
+            format!("LIVE X540 TPACKET_V3: {iface} ({}w)", cli.fanout.clamp(1, 16))
+        } else {
+            "LIVE WIRE SIMULATOR (10-Class Cyber + Benign)".to_string()
+        };
 
         let mut app = Self {
             engine,
@@ -148,6 +155,9 @@ impl App {
             grayskull_active,
             source_label,
             pcap_path: cli.pcap.clone(),
+            iface_name: cli.iface.clone(),
+            fanout_workers: cli.fanout.clamp(1, 16),
+            total_kernel_drops: 0,
             export_path: cli.export_jsonl.clone(),
             tab: ActiveTab::from_1based(cli.tab),
             theme: Theme::from_kind(ThemeKind::from_name(&cli.theme)),
@@ -185,13 +195,16 @@ impl App {
             card0_temp_hist: VecDeque::with_capacity(HISTORY_LEN),
             card1_temp_hist: VecDeque::with_capacity(HISTORY_LEN),
             cards,
+            nics,
             verdicts: VecDeque::with_capacity(MAX_VERDICTS_LOG + 64),
             seed_counter: 1000,
         };
 
-        // Prime initial PCAP or initial live traffic wave so dashboard opens rich immediately!
+        // Prime initial PCAP, live X540 capture, or demo traffic wave so dashboard opens rich immediately!
         if let Some(ref p) = cli.pcap {
             app.ingest_pcap_file(p)?;
+        } else if cli.iface.is_some() {
+            app.step_tick(false);
         } else {
             for _ in 0..4 {
                 app.step_tick(false);
@@ -227,6 +240,22 @@ impl App {
             // In PCAP mode, refresh hardware telemetry without injecting synthetic traffic
             self.refresh_telemetry();
             return;
+        } else if let Some(ref iface) = self.iface_name.clone() {
+            match self.engine.capture_tpacket_v3(iface, 0.25, self.fanout_workers, 4096) {
+                Ok((p, drops)) => {
+                    self.total_kernel_drops += drops;
+                    self.status_banner = format!(
+                        "[X540 TPACKET_V3 {iface}] Captured {p} live wire pkts (drops={drops}, total_drops={})",
+                        self.total_kernel_drops
+                    );
+                    p
+                }
+                Err(e) => {
+                    self.status_banner = format!("[X540 {iface}] {e}");
+                    self.refresh_telemetry();
+                    return;
+                }
+            }
         } else {
             // Realistic mix: normal benign stream with occasional sporadic attack waves
             let atk_per_cls = if self.tick_count % 5 == 0 { 2 } else if self.tick_count % 2 == 0 { 1 } else { 0 };
@@ -326,6 +355,7 @@ impl App {
 
     pub fn refresh_telemetry(&mut self) {
         self.cards = NeuroEngine::read_cards_telemetry();
+        self.nics = NeuroEngine::read_x540_telemetry();
         if let Some(c0) = self.cards.first() {
             push_ring(&mut self.card0_temp_hist, c0.temp_c.round().max(0.0) as u64);
         }
