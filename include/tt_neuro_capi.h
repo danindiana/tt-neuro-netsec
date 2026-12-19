@@ -52,7 +52,14 @@ int tt_neuro_enable_grayskull(tt_neuro_ctx_t* ctx, int primary_dev, int enable_d
 
 /* Packet ingestion -> flow evaluation */
 int tt_neuro_ingest_ethernet(tt_neuro_ctx_t* ctx, const uint8_t* frame, size_t len, double ts_sec);
+uint64_t tt_neuro_ingest_demo_wave(tt_neuro_ctx_t* ctx, uint32_t benign_flows, uint32_t attacks_per_class, uint64_t seed);
+uint64_t tt_neuro_ingest_benign_burst(tt_neuro_ctx_t* ctx, uint32_t burst_flows, uint64_t seed);
 size_t tt_neuro_flush_and_evaluate(tt_neuro_ctx_t* ctx, tt_neuro_verdict_c* out_buf, size_t max_out);
+
+/* Live state queries (CUSUM homeostasis & silicon backend) */
+int tt_neuro_get_homeostasis(tt_neuro_ctx_t* ctx, float* theta_out, int* frozen_out);
+int tt_neuro_is_grayskull_active(tt_neuro_ctx_t* ctx);
+int tt_neuro_backend_describe(tt_neuro_ctx_t* ctx, char* buf, size_t buf_len);
 
 /* Evaluate raw 64-D feature matrix directly (B rows x 64 floats) */
 size_t tt_neuro_evaluate_features(tt_neuro_ctx_t* ctx, const float* features_bx64, size_t batch_size,

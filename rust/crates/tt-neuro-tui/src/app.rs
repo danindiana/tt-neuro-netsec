@@ -1,0 +1,407 @@
+//! Reactive application state & live neuromorphic telemetry engine for `tt-neuro-tui`.
+
+use std::collections::VecDeque;
+use std::fs::File;
+use std::io::Write;
+use std::time::Instant;
+
+use anyhow::Result;
+
+use crate::cli::Cli;
+use crate::ffi::{CardTelemetry, NeuroEngine, Verdict};
+use crate::theme::{Theme, ThemeKind};
+
+pub const HISTORY_LEN: usize = 80;
+pub const MAX_VERDICTS_LOG: usize = 500;
+
+pub const ATTACK_SHORT_NAMES: [&str; 10] = [
+    "SYN_FLD", "SCAN", "DNS_TUN", "C2_BCN", "SLWLRS",
+    "EXFIL", "UDP_AMP", "ICMP_CV", "BRUTE", "MIMIC",
+];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ActiveTab {
+    Overview = 0,
+    Alerts = 1,
+    Experts = 2,
+    Silicon = 3,
+    AuditHelp = 4,
+}
+
+impl ActiveTab {
+    pub const ALL: [Self; 5] = [
+        Self::Overview,
+        Self::Alerts,
+        Self::Experts,
+        Self::Silicon,
+        Self::AuditHelp,
+    ];
+
+    pub fn from_1based(n: u8) -> Self {
+        match n {
+            2 => Self::Alerts,
+            3 => Self::Experts,
+            4 => Self::Silicon,
+            5 => Self::AuditHelp,
+            _ => Self::Overview,
+        }
+    }
+
+    pub fn title(self) -> &'static str {
+        match self {
+            Self::Overview => "1:Overview",
+            Self::Alerts => "2:Alerts & Forensics",
+            Self::Experts => "3:Neuromorphic Experts",
+            Self::Silicon => "4:Grayskull Silicon",
+            Self::AuditHelp => "5:Live Audit & Keys",
+        }
+    }
+
+    pub fn next(self) -> Self {
+        Self::ALL[((self as usize) + 1) % Self::ALL.len()]
+    }
+
+    pub fn prev(self) -> Self {
+        Self::ALL[((self as usize) + Self::ALL.len() - 1) % Self::ALL.len()]
+    }
+}
+
+pub struct App {
+    pub engine: NeuroEngine,
+    pub version: String,
+    pub backend_desc: String,
+    pub grayskull_active: bool,
+    pub source_label: String,
+    pub pcap_path: Option<String>,
+    pub export_path: String,
+
+    pub tab: ActiveTab,
+    pub theme: Theme,
+    pub paused: bool,
+    pub show_help_overlay: bool,
+    pub anomalies_only: bool,
+    pub search_mode: bool,
+    pub search_query: String,
+    pub selected_row: usize,
+    pub status_banner: String,
+
+    // Cumulative counters
+    pub tick_count: u64,
+    pub total_packets: u64,
+    pub total_flows: u64,
+    pub total_alerts: u64,
+    pub last_batch_flows: usize,
+    pub last_batch_alerts: usize,
+    pub last_eval_ms: f64,
+    pub last_flows_per_sec: f64,
+    pub class_counts: [u64; 11],
+
+    // Consensus breakdown across experts
+    pub votes_unanimous_5: u64,
+    pub votes_majority_3_4: u64,
+    pub votes_specialist_1_2: u64,
+
+    // CUSUM Homeostasis state
+    pub homeostasis_theta: f32,
+    pub homeostasis_frozen: bool,
+
+    // Rolling histories for Sparklines
+    pub fps_hist: VecDeque<u64>,
+    pub alert_rate_hist: VecDeque<u64>,
+    pub expert_mean_p: [f32; 5],
+    pub expert_hist: [VecDeque<u64>; 5],
+    pub card0_temp_hist: VecDeque<u64>,
+    pub card1_temp_hist: VecDeque<u64>,
+
+    // Live hardware telemetry
+    pub cards: Vec<CardTelemetry>,
+
+    // Ring buffer of latest verdicts (newest first)
+    pub verdicts: VecDeque<Verdict>,
+    seed_counter: u64,
+}
+
+impl App {
+    pub fn new(cli: &Cli) -> Result<Self> {
+        let engine = NeuroEngine::new(
+            &cli.model,
+            cli.tt,
+            cli.device,
+            !cli.single_card,
+            &cli.kernels,
+        )?;
+        let version = engine.version();
+        let backend_desc = engine.backend_description();
+        let grayskull_active = engine.is_grayskull_active();
+        let (theta, frozen) = engine.homeostasis();
+        let cards = NeuroEngine::read_cards_telemetry();
+        let source_label = cli
+            .pcap
+            .as_ref()
+            .map(|p| format!("PCAP: {p}"))
+            .unwrap_or_else(|| "LIVE WIRE SIMULATOR (10-Class Cyber + Benign)".to_string());
+
+        let mut app = Self {
+            engine,
+            version,
+            backend_desc,
+            grayskull_active,
+            source_label,
+            pcap_path: cli.pcap.clone(),
+            export_path: cli.export_jsonl.clone(),
+            tab: ActiveTab::from_1based(cli.tab),
+            theme: Theme::from_kind(ThemeKind::from_name(&cli.theme)),
+            paused: false,
+            show_help_overlay: false,
+            anomalies_only: true,
+            search_mode: false,
+            search_query: String::new(),
+            selected_row: 0,
+            status_banner: "Ready — Press [1-5] tabs, [x] inject attack wave, [b] benign CDN burst, [t] theme, [?] help, [q] quit".to_string(),
+            tick_count: 0,
+            total_packets: 0,
+            total_flows: 0,
+            total_alerts: 0,
+            last_batch_flows: 0,
+            last_batch_alerts: 0,
+            last_eval_ms: 0.0,
+            last_flows_per_sec: 0.0,
+            class_counts: [0; 11],
+            votes_unanimous_5: 0,
+            votes_majority_3_4: 0,
+            votes_specialist_1_2: 0,
+            homeostasis_theta: theta,
+            homeostasis_frozen: frozen,
+            fps_hist: VecDeque::with_capacity(HISTORY_LEN),
+            alert_rate_hist: VecDeque::with_capacity(HISTORY_LEN),
+            expert_mean_p: [0.0; 5],
+            expert_hist: [
+                VecDeque::with_capacity(HISTORY_LEN),
+                VecDeque::with_capacity(HISTORY_LEN),
+                VecDeque::with_capacity(HISTORY_LEN),
+                VecDeque::with_capacity(HISTORY_LEN),
+                VecDeque::with_capacity(HISTORY_LEN),
+            ],
+            card0_temp_hist: VecDeque::with_capacity(HISTORY_LEN),
+            card1_temp_hist: VecDeque::with_capacity(HISTORY_LEN),
+            cards,
+            verdicts: VecDeque::with_capacity(MAX_VERDICTS_LOG + 64),
+            seed_counter: 1000,
+        };
+
+        // Prime initial PCAP or initial live traffic wave so dashboard opens rich immediately!
+        if let Some(ref p) = cli.pcap {
+            app.ingest_pcap_file(p)?;
+        } else {
+            for _ in 0..4 {
+                app.step_tick(false);
+            }
+        }
+        Ok(app)
+    }
+
+    pub fn ingest_pcap_file(&mut self, path: &str) -> Result<()> {
+        let t0 = Instant::now();
+        let stats = tt_neuro_dpi::stream_pcap(path, |ts, raw, _parsed| {
+            self.engine.ingest_ethernet(raw, ts);
+        })?;
+        self.total_packets += stats.packets_read;
+        let verdicts = self.engine.flush_and_evaluate(65536);
+        let ms = t0.elapsed().as_secs_f64() * 1000.0;
+        self.record_batch_results(verdicts, ms);
+        self.status_banner = format!(
+            "Loaded PCAP '{path}': {} pkts (DNS={}, TLS={}, HTTP={}) -> {} flows, {} alerts in {:.2} ms",
+            stats.packets_read, stats.dns_packets, stats.tls_handshakes, stats.http_packets,
+            self.last_batch_flows, self.last_batch_alerts, ms
+        );
+        Ok(())
+    }
+
+    pub fn step_tick(&mut self, force_attack_wave: bool) {
+        self.tick_count += 1;
+        self.seed_counter = self.seed_counter.wrapping_add(7919);
+
+        let pkts = if force_attack_wave {
+            self.engine.ingest_demo_wave(32, 4, self.seed_counter)
+        } else if self.pcap_path.is_some() {
+            // In PCAP mode, refresh hardware telemetry without injecting synthetic traffic
+            self.refresh_telemetry();
+            return;
+        } else {
+            // Realistic mix: normal benign stream with occasional sporadic attack waves
+            let atk_per_cls = if self.tick_count % 5 == 0 { 2 } else if self.tick_count % 2 == 0 { 1 } else { 0 };
+            self.engine.ingest_demo_wave(48, atk_per_cls, self.seed_counter)
+        };
+        self.total_packets += pkts;
+
+        let t0 = Instant::now();
+        let verdicts = self.engine.flush_and_evaluate(4096);
+        let ms = t0.elapsed().as_secs_f64() * 1000.0;
+        self.record_batch_results(verdicts, ms);
+        if force_attack_wave {
+            self.status_banner = format!(
+                "[INJECTED] 10-Class Cyber Attack Wave: {} flows, {} alerts ({:.2} ms) | CUSUM Frozen={}",
+                self.last_batch_flows, self.last_batch_alerts, ms,
+                if self.homeostasis_frozen { "YES" } else { "NO" }
+            );
+        }
+    }
+
+    pub fn inject_benign_cdn_burst(&mut self) {
+        self.tick_count += 1;
+        self.seed_counter = self.seed_counter.wrapping_add(104729);
+        let pkts = self.engine.ingest_benign_burst(40, self.seed_counter);
+        self.total_packets += pkts;
+        let t0 = Instant::now();
+        let verdicts = self.engine.flush_and_evaluate(4096);
+        let ms = t0.elapsed().as_secs_f64() * 1000.0;
+        self.record_batch_results(verdicts, ms);
+        self.status_banner = format!(
+            "[OOD BENIGN BURST] 40 Heavy 4K/CDN TCP Downloads ({} pkts) -> False Positives = {}/{} ({:.1}% FPR!)",
+            pkts, self.last_batch_alerts, self.last_batch_flows,
+            if self.last_batch_flows > 0 {
+                100.0 * self.last_batch_alerts as f64 / self.last_batch_flows as f64
+            } else { 0.0 }
+        );
+    }
+
+    fn record_batch_results(&mut self, verdicts: Vec<Verdict>, eval_ms: f64) {
+        let n = verdicts.len();
+        self.last_batch_flows = n;
+        self.last_eval_ms = eval_ms;
+        self.last_flows_per_sec = if eval_ms > 1e-4 {
+            (n as f64) / (eval_ms / 1000.0)
+        } else {
+            0.0
+        };
+
+        let mut alerts = 0usize;
+        let mut sum_p = [0.0f64; 5];
+        for v in verdicts {
+            self.total_flows += 1;
+            let cid = (v.class_id as usize).min(10);
+            self.class_counts[cid] += 1;
+            sum_p[0] += v.p_snn as f64;
+            sum_p[1] += v.p_lsm as f64;
+            sum_p[2] += v.p_ae as f64;
+            sum_p[3] += v.p_hdc as f64;
+            sum_p[4] += v.p_dpi as f64;
+            if v.is_anomaly {
+                alerts += 1;
+                self.total_alerts += 1;
+                let vc = (v.p_snn >= 0.5) as u8
+                    + (v.p_lsm >= 0.5) as u8
+                    + (v.p_ae >= 0.5) as u8
+                    + (v.p_hdc >= 0.5) as u8
+                    + (v.p_dpi >= 0.5) as u8;
+                match vc {
+                    5 => self.votes_unanimous_5 += 1,
+                    3 | 4 => self.votes_majority_3_4 += 1,
+                    _ => self.votes_specialist_1_2 += 1,
+                }
+            }
+            self.verdicts.push_front(v);
+            if self.verdicts.len() > MAX_VERDICTS_LOG {
+                self.verdicts.pop_back();
+            }
+        }
+        self.last_batch_alerts = alerts;
+
+        if n > 0 {
+            for e in 0..5 {
+                let m = (sum_p[e] / n as f64) as f32;
+                self.expert_mean_p[e] = m;
+                push_ring(&mut self.expert_hist[e], (m * 100.0).round() as u64);
+            }
+            let ar_pct = (100.0 * alerts as f64 / n as f64).round() as u64;
+            push_ring(&mut self.alert_rate_hist, ar_pct);
+        }
+        push_ring(&mut self.fps_hist, self.last_flows_per_sec.round() as u64);
+
+        let (theta, frozen) = self.engine.homeostasis();
+        self.homeostasis_theta = theta;
+        self.homeostasis_frozen = frozen;
+        self.refresh_telemetry();
+    }
+
+    pub fn refresh_telemetry(&mut self) {
+        self.cards = NeuroEngine::read_cards_telemetry();
+        if let Some(c0) = self.cards.first() {
+            push_ring(&mut self.card0_temp_hist, c0.temp_c.round().max(0.0) as u64);
+        }
+        if let Some(c1) = self.cards.get(1) {
+            push_ring(&mut self.card1_temp_hist, c1.temp_c.round().max(0.0) as u64);
+        }
+    }
+
+    pub fn filtered_verdicts(&self) -> Vec<&Verdict> {
+        let q = self.search_query.to_ascii_lowercase();
+        self.verdicts
+            .iter()
+            .filter(|v| !self.anomalies_only || v.is_anomaly)
+            .filter(|v| {
+                if q.is_empty() {
+                    return true;
+                }
+                v.src.to_ascii_lowercase().contains(&q)
+                    || v.dst.to_ascii_lowercase().contains(&q)
+                    || v.class_name.to_ascii_lowercase().contains(&q)
+                    || v.proto.to_ascii_lowercase().contains(&q)
+                    || v.top_features.iter().any(|f| f.to_ascii_lowercase().contains(&q))
+            })
+            .collect()
+    }
+
+    pub fn clamp_selection(&mut self) {
+        let len = self.filtered_verdicts().len();
+        if len == 0 {
+            self.selected_row = 0;
+        } else if self.selected_row >= len {
+            self.selected_row = len - 1;
+        }
+    }
+
+    pub fn export_alerts_jsonl(&mut self) {
+        let list = self.filtered_verdicts();
+        match File::create(&self.export_path) {
+            Ok(mut f) => {
+                let mut count = 0usize;
+                for v in list {
+                    if let Ok(line) = serde_json::to_string(v) {
+                        let _ = writeln!(f, "{line}");
+                        count += 1;
+                    }
+                }
+                self.status_banner = format!("Exported {count} verdicts -> {}", self.export_path);
+            }
+            Err(e) => {
+                self.status_banner = format!("Export failed ({}): {e}", self.export_path);
+            }
+        }
+    }
+
+    pub fn reset_stats(&mut self) {
+        self.total_packets = 0;
+        self.total_flows = 0;
+        self.total_alerts = 0;
+        self.class_counts = [0; 11];
+        self.votes_unanimous_5 = 0;
+        self.votes_majority_3_4 = 0;
+        self.votes_specialist_1_2 = 0;
+        self.verdicts.clear();
+        self.selected_row = 0;
+        self.status_banner = "Counters & alert ring reset cleanly.".to_string();
+    }
+
+    pub fn cycle_theme(&mut self) {
+        self.theme = Theme::from_kind(self.theme.kind.next());
+        self.status_banner = format!("Switched palette -> {}", self.theme.kind.name());
+    }
+}
+
+fn push_ring(q: &mut VecDeque<u64>, val: u64) {
+    if q.len() >= HISTORY_LEN {
+        q.pop_front();
+    }
+    q.push_back(val);
+}

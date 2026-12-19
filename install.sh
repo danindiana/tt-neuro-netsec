@@ -18,6 +18,7 @@ set -eu
 REPO="danindiana/tt-neuro-netsec"
 BIN_NAME="tt-neuro-netsec"
 CTL_NAME="tt-neuro-ctl"
+TUI_NAME="tt-neuro-tui"
 VERSION="${TT_NEURO_VERSION:-latest}"
 FROM_SOURCE="${TT_NEURO_FROM_SOURCE:-0}"
 WITH_TT="${TT_NEURO_WITH_TT_METAL:-auto}"
@@ -119,10 +120,14 @@ install_from_release() {
         cp -f "${tmpdir}/extract/bin/${CTL_NAME}" "${install_dir}/${CTL_NAME}"
         chmod 755 "${install_dir}/${CTL_NAME}"
     fi
+    if [ -f "${tmpdir}/extract/bin/${TUI_NAME}" ]; then
+        cp -f "${tmpdir}/extract/bin/${TUI_NAME}" "${install_dir}/${TUI_NAME}"
+        chmod 755 "${install_dir}/${TUI_NAME}"
+    fi
     if [ -d "${tmpdir}/extract/kernels" ]; then
         cp -rf "${tmpdir}/extract/kernels" "${share_dir}/"
     fi
-    log "Installed ${BIN_NAME} (${tag}) into ${install_dir}"
+    log "Installed ${BIN_NAME}, ${CTL_NAME}, and ${TUI_NAME} (${tag}) into ${install_dir}"
     return 0
 }
 
@@ -144,12 +149,15 @@ install_from_source() {
         cd "$srcdir"
         make libs cpu
         if command -v cargo >/dev/null 2>&1; then
-            log "Cargo detected — compiling Rust workspace (tt-neuro-dpi + tt-neuro-ctl)..."
+            log "Cargo detected — compiling Rust workspace (tt-neuro-dpi + tt-neuro-ctl + Ratatui tt-neuro-tui)..."
             make rust || log "Rust build skipped (non-fatal; C++20 engine ready)."
         fi
         if [ "$WITH_TT" = "1" ] || { [ "$WITH_TT" = "auto" ] && [ -n "${TT_METAL_HOME:-}" ] && [ -x "/usr/bin/clang++-17" ]; }; then
-            log "Tenstorrent tt-metal detected — building Grayskull hardware binary (tt-neuro-netsec-tt)..."
-            make tt || log "tt-metal build skipped; portable CPU binary ready."
+            log "Tenstorrent tt-metal detected — building Grayskull hardware binaries..."
+            make tt || log "tt-metal C++ build skipped; portable CPU binary ready."
+            if command -v cargo >/dev/null 2>&1; then
+                make rust-tt || log "tt-metal Rust build skipped; portable CPU TUI/CTL ready."
+            fi
         fi
     )
 
@@ -159,13 +167,28 @@ install_from_source() {
     if [ -f "${srcdir}/lib/libtt_neuro_capi.so" ]; then
         cp -f "${srcdir}/lib/libtt_neuro_capi.so" "${lib_dir}/libtt_neuro_capi.so"
     fi
+    if [ -f "${srcdir}/lib/libtt_neuro_capi_tt.so" ]; then
+        cp -f "${srcdir}/lib/libtt_neuro_capi_tt.so" "${lib_dir}/libtt_neuro_capi_tt.so"
+    fi
     if [ -f "${srcdir}/bin/${CTL_NAME}" ]; then
         cp -f "${srcdir}/bin/${CTL_NAME}" "${install_dir}/${CTL_NAME}"
         chmod 755 "${install_dir}/${CTL_NAME}"
     fi
+    if [ -f "${srcdir}/bin/${TUI_NAME}" ]; then
+        cp -f "${srcdir}/bin/${TUI_NAME}" "${install_dir}/${TUI_NAME}"
+        chmod 755 "${install_dir}/${TUI_NAME}"
+    fi
     if [ -f "${srcdir}/bin/tt-neuro-netsec-tt" ]; then
         cp -f "${srcdir}/bin/tt-neuro-netsec-tt" "${install_dir}/tt-neuro-netsec-tt"
         chmod 755 "${install_dir}/tt-neuro-netsec-tt"
+    fi
+    if [ -f "${srcdir}/bin/tt-neuro-ctl-tt" ]; then
+        cp -f "${srcdir}/bin/tt-neuro-ctl-tt" "${install_dir}/tt-neuro-ctl-tt"
+        chmod 755 "${install_dir}/tt-neuro-ctl-tt"
+    fi
+    if [ -f "${srcdir}/bin/tt-neuro-tui-tt" ]; then
+        cp -f "${srcdir}/bin/tt-neuro-tui-tt" "${install_dir}/tt-neuro-tui-tt"
+        chmod 755 "${install_dir}/tt-neuro-tui-tt"
     fi
     cp -rf "${srcdir}/kernels" "${share_dir}/"
     log "Built and installed from source into ${install_dir}"
@@ -202,6 +225,9 @@ main() {
     log "Running post-install self-verification..."
     "${install_dir}/${BIN_NAME}" --version
     "${install_dir}/${BIN_NAME}" audit | tail -n 3
+    if [ -x "${install_dir}/${TUI_NAME}" ]; then
+        "${install_dir}/${TUI_NAME}" --check-render
+    fi
 
     case ":${PATH}:" in
         *":${install_dir}:"*) ;;
@@ -212,6 +238,7 @@ main() {
     esac
 
     log "Installation complete! Try:"
+    printf '  %s\n' "${install_dir}/${TUI_NAME}"
     printf '  %s hw-info\n' "${install_dir}/${BIN_NAME}"
     printf '  %s inspect --demo\n' "${install_dir}/${BIN_NAME}"
     printf '  %s benchmark --backend auto\n' "${install_dir}/${BIN_NAME}"

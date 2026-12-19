@@ -46,3 +46,8 @@ All measurements below were captured directly on physical **Tenstorrent Grayskul
 - **Non-Tile-Aligned Edge-Batch Silicon Audit (`edge-verify`, `B = 1..129`):** `10/10 PASS` across the Dual-Card `B >= 64` threshold (`98.4%–100.0%` agreement).
 - **Sustained 50,000-Flow Dual-Grayskull Streaming (`stream-bench`, 25 × 2,000 flows):** `114,770.2 sustained flows/s`, `p50 = 17.36 ms`, `p99 = 17.67 ms`, `max = 17.70 ms` (`jitter_CV = 0.74%`), `e150: 30.8→31.0°C (45W)`, `e75: 38.8→38.7°C (27W)`, `PCIe AER Delta = 0`.
 - **Rust -> C99 FFI -> Dual-Grayskull Silicon (`tt-neuro-ctl-tt`):** `11,768` packets parsed in `#![forbid(unsafe_code)]` Rust at `269.1 kPkts/s` and inferred directly on Dual-Card 196-Core silicon (`DEVICES_FREE` verified).
+
+- **Interactive Rust Ratatui TUI on Live Dual-Grayskull Silicon (`tt-neuro-tui-tt --tt`):**
+  - Passed 20-layout headless multi-resolution verification (`80x24`, `100x30`, `120x36`, `160x45` × 5 tabs, `0` panics) directly against `Grayskull dev0 (12x9=108c) + dev1 (11x8=88c) [DUAL-CARD 196-CORE BALANCED 58/42]` with `DEVICES_FREE` post-run.
+  - Exported 5 XML-validated, pixel-inspected vector SVG screenshots into [`screenshots/`](../../screenshots/) with live Dual-Grayskull telemetry (`e150 1202 MHz 43.0W 28.3C`, `e75 1000 MHz 24.0W 35.5C`, `AER=0`) and `0/40 (0.0% FPR)` on OOD benign 4K/CDN burst injection.
+  - Verified Rust unit suite (`6/6` tests including hostile terminal sizes `24x8..220x60`, Unicode/empty filters, JSONL export, and XML escaping) + live VT100 PTY 11-keystroke smoke test (`exit_code=0`, `alt_enter=True`, `alt_leave=True`) + `--pcap` replay.

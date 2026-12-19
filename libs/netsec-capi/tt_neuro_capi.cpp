@@ -93,6 +93,91 @@ int tt_neuro_ingest_ethernet(tt_neuro_ctx_t* ctx, const uint8_t* frame, size_t l
     return ctx->flow_engine.ingest(pp) ? 0 : 1;
 }
 
+uint64_t tt_neuro_ingest_demo_wave(tt_neuro_ctx_t* ctx, uint32_t benign_flows, uint32_t attacks_per_class, uint64_t seed) {
+    if (!ctx) return 0;
+    try {
+        netsec::SyntheticTrafficGenerator gen(seed);
+        auto pkts = gen.generate_dataset(benign_flows, attacks_per_class, true);
+        for (const auto& wp : pkts) {
+            auto pp = netsec::parse_ethernet_packet(
+                wp.frame.data(), wp.frame.size(),
+                static_cast<uint32_t>(wp.frame.size()), wp.ts_sec);
+            ctx->flow_engine.ingest(pp, wp.label);
+        }
+        return static_cast<uint64_t>(pkts.size());
+    } catch (...) {
+        return 0;
+    }
+}
+
+uint64_t tt_neuro_ingest_benign_burst(tt_neuro_ctx_t* ctx, uint32_t burst_flows, uint64_t seed) {
+    if (!ctx) return 0;
+    try {
+        std::mt19937_64 rng(seed);
+        auto mk_tcp = [&](std::array<uint8_t, 4> sip, std::array<uint8_t, 4> dip,
+                          uint16_t sp, uint16_t dp, uint8_t fl, size_t plen) {
+            std::vector<uint8_t> f(54 + plen, 0);
+            f[12] = 0x08; f[13] = 0x00;
+            f[14] = 0x45;
+            uint16_t tot = static_cast<uint16_t>(40 + plen);
+            f[16] = static_cast<uint8_t>(tot >> 8); f[17] = static_cast<uint8_t>(tot & 0xFF);
+            f[22] = 64; f[23] = 6;
+            std::memcpy(&f[26], sip.data(), 4); std::memcpy(&f[30], dip.data(), 4);
+            f[34] = static_cast<uint8_t>(sp >> 8); f[35] = static_cast<uint8_t>(sp & 0xFF);
+            f[36] = static_cast<uint8_t>(dp >> 8); f[37] = static_cast<uint8_t>(dp & 0xFF);
+            f[46] = 0x50; f[47] = fl; f[48] = 0xFA; f[49] = 0xF0;
+            for (size_t i = 0; i < plen; ++i) f[54 + i] = static_cast<uint8_t>(rng() & 0xFF);
+            return f;
+        };
+        uint64_t pkts_ingested = 0;
+        double t = 1797723000.0 + static_cast<double>(seed % 10000);
+        for (uint32_t f = 0; f < burst_flows; ++f) {
+            std::array<uint8_t, 4> cli = {10, 20, 4, static_cast<uint8_t>(10 + (f % 200))};
+            std::array<uint8_t, 4> cdn = {104, 18, 22, static_cast<uint8_t>(1 + (f % 20))};
+            uint16_t sp = static_cast<uint16_t>(50000 + ((seed + f) % 14000));
+            auto send_p = [&](const std::vector<uint8_t>& frm, double ts) {
+                auto pp = netsec::parse_ethernet_packet(frm.data(), frm.size(), static_cast<uint32_t>(frm.size()), ts);
+                ctx->flow_engine.ingest(pp, netsec::AttackClass::Benign);
+                ++pkts_ingested;
+            };
+            send_p(mk_tcp(cli, cdn, sp, 443, 0x02, 0), t);
+            send_p(mk_tcp(cdn, cli, 443, sp, 0x12, 0), t + 0.008);
+            send_p(mk_tcp(cli, cdn, sp, 443, 0x10, 0), t + 0.012);
+            for (int k = 0; k < 28; ++k) {
+                t += 0.002;
+                send_p(mk_tcp(cdn, cli, 443, sp, 0x18, 1400), t);
+                if (k % 3 == 0) send_p(mk_tcp(cli, cdn, sp, 443, 0x10, 0), t + 0.001);
+            }
+            send_p(mk_tcp(cli, cdn, sp, 443, 0x11, 0), t + 0.01);
+            t += 0.03;
+        }
+        return pkts_ingested;
+    } catch (...) {
+        return 0;
+    }
+}
+
+int tt_neuro_get_homeostasis(tt_neuro_ctx_t* ctx, float* theta_out, int* frozen_out) {
+    if (!ctx) return -1;
+    if (theta_out)  *theta_out  = ctx->ensemble.homeostasis().threshold();
+    if (frozen_out) *frozen_out = ctx->ensemble.homeostasis().is_frozen() ? 1 : 0;
+    return 0;
+}
+
+int tt_neuro_is_grayskull_active(tt_neuro_ctx_t* ctx) {
+    if (!ctx) return 0;
+    return (ctx->use_tt && ctx->tt_backend.is_ready()) ? 1 : 0;
+}
+
+int tt_neuro_backend_describe(tt_neuro_ctx_t* ctx, char* buf, size_t buf_len) {
+    if (!ctx || !buf || buf_len == 0) return -1;
+    std::string desc = (ctx->use_tt && ctx->tt_backend.is_ready())
+        ? ctx->tt_backend.describe()
+        : "Portable CPU AVX2 (5-Expert Reference)";
+    std::snprintf(buf, buf_len, "%s", desc.c_str());
+    return 0;
+}
+
 size_t tt_neuro_flush_and_evaluate(tt_neuro_ctx_t* ctx, tt_neuro_verdict_c* out_buf, size_t max_out) {
     if (!ctx || !out_buf || max_out == 0) return 0;
     auto flows = ctx->flow_engine.flush_all();

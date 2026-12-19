@@ -1,6 +1,7 @@
 # `tt-neuro-netsec` — Tenstorrent Grayskull Neuromorphic Network Security & Packet Inspection Ensemble
 
 [![Architecture](https://img.shields.io/badge/Architecture-Rust%20%2B%20C%2B%2B20%20%2B%20RISC--V%20Tensix-orange?style=flat-square)](#polyglot-modular-architecture)
+[![TUI](https://img.shields.io/badge/Ratatui%20TUI-tt--neuro--tui%20v1.2.0-f778ba?style=flat-square)](#interactive-rust-ratatui-tui-tt-neuro-tui)
 [![Silicon](https://img.shields.io/badge/Tenstorrent-Dual%20Grayskull%20e150%20%2B%20e75%20(196%20Cores)-3fb950?style=flat-square)](#verified-dual-grayskull-silicon-benchmarks)
 [![Peak Throughput](https://img.shields.io/badge/Peak%20Silicon-123%2C249%20flows%2Fs%20(11.36x)-58a6ff?style=flat-square)](#1-end-to-end-batch-scaling-cpu-vs-e150-vs-e75-vs-dual-196-core)
 [![Detection](https://img.shields.io/badge/AUROC-1.0000%20%7C%20Family--ID%20100%25-bc8cff?style=flat-square)](#recursive-self-improving-adversarial-audit-cycles-03)
@@ -15,7 +16,7 @@
 
 ## Single-Line Validated `curl` Install
 
-Install the verified Linux release binaries (`tt-neuro-netsec`, `tt-neuro-ctl`, `libtt_neuro_capi.so`, and bare-metal RISC-V `kernels/`) with SHA256 checksum verification and automatic post-install security self-test:
+Install the verified Linux release binaries (`tt-neuro-netsec`, `tt-neuro-ctl`, `tt-neuro-tui`, `libtt_neuro_capi.so`, and bare-metal RISC-V `kernels/`) with SHA256 checksum verification and automatic post-install security & TUI render self-tests:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/danindiana/tt-neuro-netsec/main/install.sh | sh
@@ -34,20 +35,86 @@ curl -fsSL https://raw.githubusercontent.com/danindiana/tt-neuro-netsec/main/ins
 ### 10-Second Quickstart
 
 ```sh
-# 1. Inspect detected Tenstorrent cards, live sysfs/hwmon telemetry & backend support
+# 1. Launch the interactive Rust Ratatui SOC dashboard (works on CPU or Dual Grayskull!)
+tt-neuro-tui
+
+# 2. Inspect detected Tenstorrent cards, live sysfs/hwmon telemetry & backend support
 tt-neuro-netsec hw-info
 
-# 2. Run built-in adversarial security & parser fuzzing audit
+# 3. Run built-in adversarial security & parser fuzzing audit
 tt-neuro-netsec audit
 
-# 3. Inspect a self-contained live demo stream (or pass --pcap capture.pcap / --iface eth0)
+# 4. Inspect a self-contained live demo stream (or pass --pcap capture.pcap / --iface eth0)
 tt-neuro-netsec inspect --demo --format table
 
-# 4. Run compiled Rust orchestrator (3.20M pkts/s memory-safe fuzzer + Prometheus /metrics)
+# 5. Run compiled Rust orchestrator (3.20M pkts/s memory-safe fuzzer + Prometheus /metrics)
 tt-neuro-ctl telemetry
 tt-neuro-ctl fuzz --count 25000
 tt-neuro-ctl serve-metrics --port 9199
 ```
+
+---
+
+## Interactive Rust Ratatui TUI (`tt-neuro-tui`)
+
+`tt-neuro-tui` is a real-time, zero-bloat terminal Security Operations Center (SOC) dashboard built with **[Ratatui](https://ratatui.rs/) (`v0.30.2`)** + `crossterm`, wired directly via our C99 FFI ABI (`libtt_neuro_capi.so` / `libtt_neuro_capi_tt.so`) to both portable CPU AVX2 and physical **Dual-Card Tenstorrent Grayskull 196-Core silicon**.
+
+![tt-neuro-tui Overview Dashboard on Live Dual Grayskull](screenshots/01-overview-tenstorrent.svg)
+
+### 5 Purpose-Built Operational Views & 5 Switchable Themes (`[t]`)
+
+- **`[1]` Overview (`Tenstorrent` theme):** 5 live KPI cards (throughput, flows/packets inspected, anomaly rate, CUSUM homeostasis guard, Tenstorrent silicon power/temp/AER), live throughput sparkline, 5-expert mean firing gauges, 10-class cyber-attack attribution bar chart, and live alert feed.
+- **`[2]` Alerts & Forensics (`Cyberpunk` theme):** Scrollable, live-filterable (`[/]`) flow/alert table with instant Anomalies-Only vs All-Flows toggle (`[a]`), right-side per-flow forensics panel showing calibrated probabilities from all 5 neuromorphic experts (`S/L/A/H/D`), top-3 feature provenance drivers, and one-key JSONL export (`[e]`).
+- **`[3]` Neuromorphic Experts (`Dracula` theme):** Live activation sparklines for all 5 heterogeneous experts (`SNN-LIF`, `LSM-Reservoir`, `Neuro-AE`, `HDC-VSA`, `DPI-Spectral`), empirical benchmarks for all 4 bare-metal RISC-V Tensix Fused L1 kernels, and live Meta-Arbiter consensus & CUSUM state.
+- **`[4]` Grayskull Silicon (`Phosphor` theme):** Live sysfs/hwmon telemetry for **Device 0 (`e150` 12×9 = 108 cores, 1202 MHz)** and **Device 1 (`e75` 11×8 = 88 cores, 1000 MHz)** — AICLK, power/TDP gauges, ASIC temperature gauges, PCIe AER counters, thermal sparklines, and a live **2D Tensix Worker Mesh** visualizer (`■ LIF/LSM`, `▣ AE/HDC`, `□ Idle`).
+- **`[5]` Live Audit & Controls (`Nord` theme):** Full 4-cycle adversarial red-team scorecard paired with live interactive stress-testing triggers (`[x]` inject 10-class attack wave, `[b]` inject 40 OOD benign 4K/CDN burst flows to prove `0.0%` FPR live!).
+
+<details>
+<summary><strong>Click to expand all 4 additional live Dual-Grayskull TUI screenshots (Alerts, Experts, Silicon, Audit)</strong></summary>
+
+#### `[2]` Alerts & Forensics (`Cyberpunk`)
+![Alerts & Forensics](screenshots/02-alerts-forensics-cyberpunk.svg)
+
+#### `[3]` Neuromorphic Experts & RISC-V Kernels (`Dracula`)
+![Neuromorphic Experts](screenshots/03-experts-dracula.svg)
+
+#### `[4]` Dual-Card Grayskull Silicon & 2D Tensix Mesh (`Phosphor`)
+![Grayskull Silicon](screenshots/04-grayskull-silicon-phosphor.svg)
+
+#### `[5]` Adversarial Red-Team Scorecard & Live Controls (`Nord`)
+![Audit & Controls](screenshots/05-audit-controls-nord.svg)
+
+</details>
+
+### TUI Launch Modes & Keybindings
+
+```sh
+# Live interactive wire-simulator stream on CPU AVX2
+tt-neuro-tui
+
+# Live Dual-Card Tenstorrent Grayskull 196-Core hardware TUI
+export TT_METAL_HOME="/path/to/tt-metal" ARCH_NAME="grayskull"
+./bin/tt-neuro-tui-tt --tt --theme phosphor --tab silicon
+
+# Inspect a real PCAP capture interactively
+tt-neuro-tui --pcap capture.pcap --tab alerts --theme cyberpunk
+
+# Headless CI verification & vector SVG screenshot export
+tt-neuro-tui --check-render
+tt-neuro-tui --export-svg screenshots/
+```
+
+| Key | Action |
+|---|---|
+| `1`..`5` / `Tab` / `Shift+Tab` | Switch between Overview, Alerts, Experts, Silicon, and Audit views |
+| `j`/`k`, `↑`/`↓`, `PgUp`/`PgDn` | Navigate alerts & forensics table |
+| `/` (`Enter` / `Esc`) | Filter alerts live by IP, protocol, attack class, or feature driver |
+| `a` | Toggle **Anomalies-Only** vs **All Flows** in Inspector |
+| `x` | Inject live 10-class cyber-attack wave (triggers CUSUM homeostasis freeze) |
+| `b` | Inject 40 OOD benign 4K/CDN burst flows (verify `0.0%` FPR live) |
+| `e` | Export currently filtered alerts to JSONL (`--export-jsonl`) |
+| `t` | Cycle color theme (`Tenstorrent` / `Cyberpunk` / `Phosphor` / `Dracula` / `Nord`) |
+| `Space` / `r` / `?` / `q` | Pause stream / Reset counters / Help overlay / Clean exit |
 
 ---
 
@@ -92,10 +159,12 @@ tt-neuro-netsec/
 │   ├── netsec-neuro/             # -> lib/libnetsec_neuro.a   (5-expert ensemble, CUSUM, formatters)
 │   ├── netsec-tt/                # -> lib/libnetsec_tt.a      (Dual-Grayskull 196c backend + sysfs)
 │   └── netsec-capi/              # -> lib/libtt_neuro_capi.so (Pure C99 FFI ABI for Rust/Go/C)
-├── rust/                         # Zero-external-crate compiled Rust Workspace
+├── rust/                         # Compiled Rust Workspace (DPI + Orchestrator + Ratatui TUI)
 │   └── crates/
 │       ├── tt-neuro-dpi/         # #![forbid(unsafe_code)] zero-copy L2–L7 DPI & PCAP reader
-│       └── tt-neuro-orchestrator/# -> bin/tt-neuro-ctl (streaming orchestrator + Prometheus /metrics)
+│       ├── tt-neuro-orchestrator/# -> bin/tt-neuro-ctl (streaming orchestrator + Prometheus /metrics)
+│       └── tt-neuro-tui/         # -> bin/tt-neuro-tui (Ratatui v0.30.2 interactive SOC dashboard)
+├── screenshots/                  # Crisp vector SVG screenshots captured on live Dual Grayskull
 ├── include/                      # Public C++20 headers + include/tt_neuro_capi.h (C99 ABI)
 ├── src/                          # CLI entrypoint (main.cpp) & Red-Team audit (redteam_audit.cpp)
 ├── tests/                        # ASan/UBSan C++20 unit & integration suite (test_suite.cpp)

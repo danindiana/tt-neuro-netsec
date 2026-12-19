@@ -1,0 +1,57 @@
+use clap::Parser;
+
+#[derive(Debug, Clone, Parser)]
+#[command(
+    name = "tt-neuro-tui",
+    version = "1.2.0",
+    about = "Real-time Ratatui TUI for the tt-neuro-netsec Tenstorrent Grayskull neuromorphic security ensemble"
+)]
+pub struct Cli {
+    /// Input .pcap file to replay into the 5-expert neuromorphic ensemble
+    #[arg(long)]
+    pub pcap: Option<String>,
+
+    /// Path to .ttneuro trained model weights (auto-trains baseline if absent)
+    #[arg(long, default_value = "models/default.ttneuro")]
+    pub model: String,
+
+    /// Path to bare-metal RISC-V Tensix kernel directory
+    #[arg(long, default_value = "kernels")]
+    pub kernels: String,
+
+    /// Enable physical Tenstorrent Grayskull silicon execution (Dual 196-Core when built with tt-metal)
+    #[arg(long, default_value_t = false)]
+    pub tt: bool,
+
+    /// Primary Tenstorrent PCI device ID (0 = e150, 1 = e75)
+    #[arg(long, default_value_t = 0)]
+    pub device: i32,
+
+    /// Disable Dual-Card sharding (use single card only when --tt is set)
+    #[arg(long, default_value_t = false)]
+    pub single_card: bool,
+
+    /// Live refresh interval in milliseconds
+    #[arg(long, default_value_t = 450)]
+    pub interval_ms: u64,
+
+    /// Initial color theme: tenstorrent | cyberpunk | phosphor | dracula | nord
+    #[arg(long, default_value = "tenstorrent")]
+    pub theme: String,
+
+    /// Initial tab index (1..5): 1=Overview, 2=Alerts, 3=Experts, 4=Silicon, 5=Audit/Help
+    #[arg(long, default_value_t = 1)]
+    pub tab: u8,
+
+    /// Export JSONL alerts path (when pressing 'e' in TUI)
+    #[arg(long, default_value = "tt_neuro_alerts.jsonl")]
+    pub export_jsonl: String,
+
+    /// Headless render verification across multiple terminal sizes (80x24, 120x36, 160x45) and exit
+    #[arg(long, default_value_t = false)]
+    pub check_render: bool,
+
+    /// Headless SVG screenshot export directory (renders all 5 tabs via Ratatui TestBackend and exits)
+    #[arg(long)]
+    pub export_svg: Option<String>,
+}

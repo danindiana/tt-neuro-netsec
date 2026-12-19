@@ -85,3 +85,21 @@ Authored `src/redteam_audit.cpp` with 6 hostile probes designed to break our Cyc
    - Detected `40 / 40 (100.0%)` IPv6 SYN6 floods and ICMPv6 800-byte encrypted covert tunnels inside 802.1Q VLAN frames.
 6. **Independent Offline Statistical Validator (`scripts/validate_stats.py`):**
    - Verified all kernel speedup, PCC, scaling, AUROC, AER=0, and streaming jitter CV invariants programmatically (`ALL PASS`).
+
+
+## Cycle 5 — Rust Ratatui TUI (`tt-neuro-tui` / `tt-neuro-tui-tt`) Adversarial Audit & Silicon Verification (`v1.2.0`)
+1. **Unescaped XML `&` in Headless SVG Export (`svg_export.rs`):**
+   - *Finding:* Tab titles containing `&` (`2:Alerts & Forensics`, `5:Audit & Controls`) were interpolated unescaped into the SVG title `<text>` node, causing `xml.etree.ElementTree.ParseError`.
+   - *Fix:* Escaped all header metadata via `xml_escape(...)`, upgraded box-drawing borders (`─│┌┐└┘├┤┬┴┼`), sparkline/bar blocks (`▁..█`), and Tensix core glyphs (`■▣□`) to pure SVG vector primitives, and added automated XML escaping assertions in `cargo test`.
+2. **Pre-filled Zero Ring Buffers Hiding Sparklines on Narrow Panels (`app.rs`):**
+   - *Finding:* Visual PNG inspection of `03-experts-dracula.svg` showed `E1/E2/E3` sparklines appearing blank because `VecDeque::from(vec![0; 80])` pushed live samples past column 44 on 3-column sparkline rows.
+   - *Fix:* Initialized history rings empty (`VecDeque::with_capacity(80)`) and sliced sparklines to the rightmost `inner_width` samples so every live sparkline renders immediately across all terminal widths.
+3. **Header Tab & Column Clipping at 80–140 Columns (`ui/mod.rs`, `alerts.rs`, `experts.rs`, `silicon.rs`, `overview.rs`):**
+   - *Finding:* Verbose tab titles clipped Tab 5 at 140 columns, and fixed `BarChart` bar widths overflowed on `80x24` terminals.
+   - *Fix:* Added width-responsive tab labels, dynamic `BarChart` `bar_width`, wrapped control panels, and tightened table column budgets so all timestamps (`HH:MM:SS`) and 19-char attack class names (`ADVERSARIAL_MIMICRY`) render cleanly without clipping.
+4. **Early-Return Terminal Cleanup Leak (`main.rs`, caught by PTY smoke test):**
+   - *Finding:* When `Terminal::new(backend)?` failed on a non-DSR PTY (returning error before the event loop cleanup), `LeaveAlternateScreen` was skipped.
+   - *Fix:* Introduced an RAII `TerminalGuard` (`Drop` calls `disable_raw_mode()` + `LeaveAlternateScreen`) immediately after `enable_raw_mode()`, verified via both non-DSR error-path PTY test (`alt_leave=True`) and full 11-keystroke VT100 interactive PTY test (`exit_code=0`, `131 KB` ANSI frames).
+5. **`cargo test` RUNPATH Depth (`build.rs`):**
+   - *Finding:* Cargo test executables live in `rust/target/debug/deps/` (4 levels below `lib/`), triggering `libtt_neuro_capi.so` lookup failure without `LD_LIBRARY_PATH`.
+   - *Fix:* Added `$ORIGIN/../../../../lib` to `build.rs` in both `tt-neuro-tui` and `tt-neuro-orchestrator`; `cargo test --offline` passes 6/6 with zero env overrides.

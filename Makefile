@@ -55,7 +55,7 @@ LDFLAGS_TT    := -stdlib=libc++ -lc++ -lc++abi \
 
 STATIC_LIBS   := lib/libnetsec_dpi.a lib/libnetsec_flow.a lib/libnetsec_neuro.a lib/libnetsec_tt.a
 
-.PHONY: all libs cpu tt rust test test-asan clean
+.PHONY: all libs cpu tt rust rust-tt test test-asan clean
 
 all: libs cpu rust
 
@@ -108,15 +108,17 @@ tt: bin/tt-neuro-netsec-tt
 bin/tt-neuro-netsec-tt: src/main.cpp $(HEADERS) | bin
 	$(CXX_TT) $(CXXFLAGS_TT) -o $@ src/main.cpp $(LDFLAGS_TT)
 
-# Compiled Rust Workspace (tt-neuro-dpi + tt-neuro-ctl orchestrator)
+# Compiled Rust Workspace (tt-neuro-dpi + tt-neuro-ctl + Ratatui tt-neuro-tui)
 rust: lib/libtt_neuro_capi.so | bin
-	cd rust && TT_NEURO_CAPI_LIB=tt_neuro_capi cargo build --release
+	cd rust && TT_NEURO_CAPI_LIB=tt_neuro_capi sh -c 'cargo build --release --offline || cargo build --release'
 	cp rust/target/release/tt-neuro-ctl bin/tt-neuro-ctl
+	cp rust/target/release/tt-neuro-tui bin/tt-neuro-tui
 
-# Compiled Rust Orchestrator linked directly to Physical Dual-Grayskull Silicon C-ABI!
+# Compiled Rust Orchestrator & Ratatui TUI linked directly to Physical Dual-Grayskull Silicon C-ABI!
 rust-tt: lib/libtt_neuro_capi_tt.so | bin
-	cd rust && TT_NEURO_CAPI_LIB=tt_neuro_capi_tt cargo build --release --target-dir target-tt
+	cd rust && TT_NEURO_CAPI_LIB=tt_neuro_capi_tt sh -c 'cargo build --release --offline --target-dir target-tt || cargo build --release --target-dir target-tt'
 	cp rust/target-tt/release/tt-neuro-ctl bin/tt-neuro-ctl-tt
+	cp rust/target-tt/release/tt-neuro-tui bin/tt-neuro-tui-tt
 
 # Sanitizers & Full Unit/Fuzz/Audit Test Suites
 bin/unit_tests_asan: tests/test_suite.cpp $(HEADERS) | bin
@@ -130,11 +132,12 @@ test: libs cpu rust
 	./bin/tt-neuro-ctl fuzz --count 25000
 	./bin/tt-neuro-ctl inspect-pcap /tmp/tt_neuro_smoke.pcap
 	./bin/tt-neuro-ctl serve-metrics --once
-	cd rust && cargo test
+	./bin/tt-neuro-tui --check-render
+	cd rust && TT_NEURO_CAPI_LIB=tt_neuro_capi sh -c 'cargo test --offline || cargo test'
 	rm -f /tmp/tt_neuro_smoke.pcap
 
 test-asan: bin/unit_tests_asan
 	./bin/unit_tests_asan
 
 clean:
-	rm -rf bin lib build rust/target
+	rm -rf bin lib build rust/target rust/target-tt
