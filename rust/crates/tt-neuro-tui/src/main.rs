@@ -200,6 +200,7 @@ fn main() -> Result<()> {
                         }
                         KeyCode::Char('e') => app.export_alerts_jsonl(),
                         KeyCode::Char('t') => app.cycle_theme(),
+                        KeyCode::Char('s') => app.toggle_sim_attacks(),
                         KeyCode::Char('+') | KeyCode::Char('=') => app.speed_up(),
                         KeyCode::Char('-') | KeyCode::Char('_') => app.speed_down(),
                         KeyCode::Char('r') => app.reset_stats(),
@@ -318,6 +319,18 @@ mod tests {
             app.speed_down();
         }
         assert_eq!(app.tick_interval_ms, 3000);
+
+        // Toggle auto attack simulation off -> benign-only ticks
+        assert!(app.sim_attacks);
+        app.toggle_sim_attacks();
+        assert!(!app.sim_attacks);
+        app.reset_stats();
+        for _ in 0..4 {
+            app.step_tick(false);
+        }
+        // Only benign flows generated (no simulated attack wave injected)
+        assert!(app.total_flows > 0);
+        assert!(app.total_alerts <= 5, "Unexpected alerts with sim_attacks=false: {}", app.total_alerts);
     }
 
     #[test]

@@ -90,8 +90,9 @@ tt-neuro-ctl serve-metrics --port 9199
 ### TUI Launch Modes & Keybindings
 
 ```sh
-# Live interactive wire-simulator stream on CPU AVX2
+# Live interactive wire-simulator stream on CPU AVX2 (or --no-sim-attacks for benign-only baseline)
 tt-neuro-tui
+tt-neuro-tui --no-sim-attacks
 
 # Live Dual-Card Tenstorrent Grayskull 196-Core hardware TUI (simulated or live Intel X540-T2 NIC!)
 export TT_METAL_HOME="/path/to/tt-metal" ARCH_NAME="grayskull"
@@ -114,6 +115,7 @@ tt-neuro-tui --export-svg screenshots/
 | `a` | Toggle **Anomalies-Only** vs **All Flows** in Inspector |
 | `x` | Inject live 10-class cyber-attack wave (triggers CUSUM homeostasis freeze) |
 | `b` | Inject 40 OOD benign 4K/CDN burst flows (verify `0.0%` FPR live) |
+| `s` | Toggle automatic attack/anomaly simulation **ON / OFF** (also `--no-sim-attacks` CLI flag) |
 | `e` | Export currently filtered alerts to JSONL (`--export-jsonl`) |
 | `t` | Cycle color theme (`Tenstorrent` / `Cyberpunk` / `Phosphor` / `Dracula` / `Nord`) |
 | `+` / `-` | Increase / decrease live update speed (`50 ms` .. `3000 ms`, `20.0 Hz` .. `0.3 Hz`) |

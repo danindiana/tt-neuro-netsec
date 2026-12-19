@@ -82,6 +82,7 @@ pub struct App {
     pub tab: ActiveTab,
     pub theme: Theme,
     pub tick_interval_ms: u64,
+    pub sim_attacks: bool,
     pub paused: bool,
     pub show_help_overlay: bool,
     pub anomalies_only: bool,
@@ -146,6 +147,8 @@ impl App {
             format!("PCAP: {p}")
         } else if let Some(ref iface) = cli.iface {
             format!("LIVE X540 TPACKET_V3: {iface} ({}w)", cli.fanout.clamp(1, 16))
+        } else if cli.no_sim_attacks {
+            "LIVE WIRE SIMULATOR (Benign Baseline Only — Attack Sim OFF)".to_string()
         } else {
             "LIVE WIRE SIMULATOR (10-Class Cyber + Benign)".to_string()
         };
@@ -164,6 +167,7 @@ impl App {
             tab: ActiveTab::from_1based(cli.tab),
             theme: Theme::from_kind(ThemeKind::from_name(&cli.theme)),
             tick_interval_ms: cli.interval_ms.clamp(SPEED_STEPS_MS[0], SPEED_STEPS_MS[SPEED_STEPS_MS.len() - 1]),
+            sim_attacks: !cli.no_sim_attacks,
             paused: false,
             show_help_overlay: false,
             anomalies_only: true,
@@ -260,8 +264,16 @@ impl App {
                 }
             }
         } else {
-            // Realistic mix: normal benign stream with occasional sporadic attack waves
-            let atk_per_cls = if self.tick_count % 5 == 0 { 2 } else if self.tick_count % 2 == 0 { 1 } else { 0 };
+            // Realistic mix: benign stream with optional simulated attack waves
+            let atk_per_cls = if !self.sim_attacks {
+                0
+            } else if self.tick_count % 5 == 0 {
+                2
+            } else if self.tick_count % 2 == 0 {
+                1
+            } else {
+                0
+            };
             self.engine.ingest_demo_wave(48, atk_per_cls, self.seed_counter)
         };
         self.total_packets += pkts;
@@ -429,6 +441,22 @@ impl App {
     pub fn cycle_theme(&mut self) {
         self.theme = Theme::from_kind(self.theme.kind.next());
         self.status_banner = format!("Switched palette -> {}", self.theme.kind.name());
+    }
+
+    pub fn toggle_sim_attacks(&mut self) {
+        self.sim_attacks = !self.sim_attacks;
+        if self.pcap_path.is_none() && self.iface_name.is_none() {
+            self.source_label = if self.sim_attacks {
+                "LIVE WIRE SIMULATOR (10-Class Cyber + Benign)".to_string()
+            } else {
+                "LIVE WIRE SIMULATOR (Benign Baseline Only — Attack Sim OFF)".to_string()
+            };
+        }
+        self.status_banner = if self.sim_attacks {
+            "Auto attack simulation: ON (periodic 10-class waves enabled)".to_string()
+        } else {
+            "Auto attack simulation: OFF (benign-only baseline; press [x] for manual wave)".to_string()
+        };
     }
 
     pub fn update_hz(&self) -> f64 {

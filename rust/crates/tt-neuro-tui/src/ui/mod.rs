@@ -160,9 +160,11 @@ fn draw_footer(frame: &mut Frame, app: &App, area: Rect) {
         Span::styled(" [1-5/Tab]", Style::default().fg(th.primary).add_modifier(Modifier::BOLD)),
         Span::styled(" Views  ", Style::default().fg(th.muted)),
         Span::styled("[x]", Style::default().fg(th.crit).add_modifier(Modifier::BOLD)),
-        Span::styled(" Attack Wave  ", Style::default().fg(th.muted)),
+        Span::styled(" Wave  ", Style::default().fg(th.muted)),
         Span::styled("[b]", Style::default().fg(th.ok).add_modifier(Modifier::BOLD)),
-        Span::styled(" Benign Burst  ", Style::default().fg(th.muted)),
+        Span::styled(" Benign  ", Style::default().fg(th.muted)),
+        Span::styled("[s]", Style::default().fg(if app.sim_attacks { th.warn } else { th.ok }).add_modifier(Modifier::BOLD)),
+        Span::styled(if app.sim_attacks { " Sim:ON  " } else { " Sim:OFF  " }, Style::default().fg(th.muted)),
         Span::styled("[/]", Style::default().fg(th.secondary).add_modifier(Modifier::BOLD)),
         Span::styled(" Filter  ", Style::default().fg(th.muted)),
         Span::styled("[a]", Style::default().fg(th.warn).add_modifier(Modifier::BOLD)),
@@ -186,7 +188,7 @@ fn draw_footer(frame: &mut Frame, app: &App, area: Rect) {
 fn draw_help_modal(frame: &mut Frame, app: &App, area: Rect) {
     let th = app.theme;
     let w = area.width.min(68);
-    let h = area.height.min(19);
+    let h = area.height.min(20);
     let popup = Rect::new(
         area.x + area.width.saturating_sub(w) / 2,
         area.y + area.height.saturating_sub(h) / 2,
@@ -203,6 +205,7 @@ fn draw_help_modal(frame: &mut Frame, app: &App, area: Rect) {
         Line::from("  a                       Toggle Anomalies-Only vs All Flows"),
         Line::from("  x                       Inject live 10-class cyber attack wave"),
         Line::from("  b                       Inject OOD benign 4K/CDN burst (0% FPR test)"),
+        Line::from("  s                       Toggle automatic attack simulation ON / OFF"),
         Line::from("  e                       Export filtered alerts to JSONL"),
         Line::from("  t                       Cycle theme (Tenstorrent/Cyberpunk/Phosphor/Dracula/Nord)"),
         Line::from("  + / -                   Increase / decrease live update speed (50ms..3000ms)"),

@@ -109,6 +109,13 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
             Span::raw("Inject 40 OOD benign 4K/CDN burst flows (verify 0% FPR live!)"),
         ]),
         Line::from(vec![
+            Span::styled("  [s] ", Style::default().fg(if app.sim_attacks { th.warn } else { th.ok }).add_modifier(Modifier::BOLD)),
+            Span::raw(format!(
+                "Toggle auto attack simulation (currently: {})",
+                if app.sim_attacks { "ON" } else { "OFF — benign only" }
+            )),
+        ]),
+        Line::from(vec![
             Span::styled("  [e] ", Style::default().fg(th.accent).add_modifier(Modifier::BOLD)),
             Span::raw(format!("Export filtered alerts -> {}", app.export_path)),
         ]),

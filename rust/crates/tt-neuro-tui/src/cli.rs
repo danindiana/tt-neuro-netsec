@@ -51,6 +51,10 @@ pub struct Cli {
     #[arg(long, default_value_t = 1)]
     pub tab: u8,
 
+    /// Disable automatic cyber-attack simulation ticks (benign-only baseline unless [x] is pressed)
+    #[arg(long, default_value_t = false)]
+    pub no_sim_attacks: bool,
+
     /// Export JSONL alerts path (when pressing 'e' in TUI)
     #[arg(long, default_value = "tt_neuro_alerts.jsonl")]
     pub export_jsonl: String,
