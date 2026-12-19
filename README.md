@@ -116,6 +116,7 @@ tt-neuro-tui --export-svg screenshots/
 | `b` | Inject 40 OOD benign 4K/CDN burst flows (verify `0.0%` FPR live) |
 | `e` | Export currently filtered alerts to JSONL (`--export-jsonl`) |
 | `t` | Cycle color theme (`Tenstorrent` / `Cyberpunk` / `Phosphor` / `Dracula` / `Nord`) |
+| `+` / `-` | Increase / decrease live update speed (`50 ms` .. `3000 ms`, `20.0 Hz` .. `0.3 Hz`) |
 | `Space` / `r` / `?` / `q` | Pause stream / Reset counters / Help overlay / Clean exit |
 
 ---

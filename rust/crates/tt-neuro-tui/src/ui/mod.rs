@@ -134,7 +134,10 @@ fn draw_header(frame: &mut Frame, app: &App, area: Rect) {
             .borders(Borders::ALL)
             .border_style(Style::default().fg(th.border))
             .style(Style::default().bg(th.panel_bg))
-            .title(Span::styled(" Status ", Style::default().fg(th.muted))),
+            .title(Span::styled(
+                format!(" Status · {}ms ({:.1}Hz) ", app.tick_interval_ms, app.update_hz()),
+                Style::default().fg(th.muted),
+            )),
     );
     frame.render_widget(right_box, cols[1]);
 }
@@ -159,15 +162,17 @@ fn draw_footer(frame: &mut Frame, app: &App, area: Rect) {
         Span::styled("[x]", Style::default().fg(th.crit).add_modifier(Modifier::BOLD)),
         Span::styled(" Attack Wave  ", Style::default().fg(th.muted)),
         Span::styled("[b]", Style::default().fg(th.ok).add_modifier(Modifier::BOLD)),
-        Span::styled(" Benign CDN Burst  ", Style::default().fg(th.muted)),
+        Span::styled(" Benign Burst  ", Style::default().fg(th.muted)),
         Span::styled("[/]", Style::default().fg(th.secondary).add_modifier(Modifier::BOLD)),
         Span::styled(" Filter  ", Style::default().fg(th.muted)),
         Span::styled("[a]", Style::default().fg(th.warn).add_modifier(Modifier::BOLD)),
         Span::styled(" All/Anom  ", Style::default().fg(th.muted)),
         Span::styled("[e]", Style::default().fg(th.accent).add_modifier(Modifier::BOLD)),
-        Span::styled(" Export JSONL  ", Style::default().fg(th.muted)),
+        Span::styled(" Export  ", Style::default().fg(th.muted)),
         Span::styled("[t]", Style::default().fg(th.primary).add_modifier(Modifier::BOLD)),
         Span::styled(" Theme  ", Style::default().fg(th.muted)),
+        Span::styled("[+/-]", Style::default().fg(th.secondary).add_modifier(Modifier::BOLD)),
+        Span::styled(" Speed  ", Style::default().fg(th.muted)),
         Span::styled("[Space]", Style::default().fg(th.warn).add_modifier(Modifier::BOLD)),
         Span::styled(" Pause  ", Style::default().fg(th.muted)),
         Span::styled("[q]", Style::default().fg(th.crit).add_modifier(Modifier::BOLD)),
@@ -181,7 +186,7 @@ fn draw_footer(frame: &mut Frame, app: &App, area: Rect) {
 fn draw_help_modal(frame: &mut Frame, app: &App, area: Rect) {
     let th = app.theme;
     let w = area.width.min(68);
-    let h = area.height.min(18);
+    let h = area.height.min(19);
     let popup = Rect::new(
         area.x + area.width.saturating_sub(w) / 2,
         area.y + area.height.saturating_sub(h) / 2,
@@ -200,6 +205,7 @@ fn draw_help_modal(frame: &mut Frame, app: &App, area: Rect) {
         Line::from("  b                       Inject OOD benign 4K/CDN burst (0% FPR test)"),
         Line::from("  e                       Export filtered alerts to JSONL"),
         Line::from("  t                       Cycle theme (Tenstorrent/Cyberpunk/Phosphor/Dracula/Nord)"),
+        Line::from("  + / -                   Increase / decrease live update speed (50ms..3000ms)"),
         Line::from("  Space                   Pause / resume live streaming ticks"),
         Line::from("  r                       Reset cumulative telemetry counters"),
         Line::from("  ? / Esc                 Toggle or close this help overlay"),

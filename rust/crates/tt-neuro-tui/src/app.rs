@@ -13,6 +13,7 @@ use crate::theme::{Theme, ThemeKind};
 
 pub const HISTORY_LEN: usize = 80;
 pub const MAX_VERDICTS_LOG: usize = 500;
+pub const SPEED_STEPS_MS: [u64; 10] = [50, 100, 150, 250, 450, 750, 1000, 1500, 2000, 3000];
 
 pub const ATTACK_SHORT_NAMES: [&str; 10] = [
     "SYN_FLD", "SCAN", "DNS_TUN", "C2_BCN", "SLWLRS",
@@ -80,6 +81,7 @@ pub struct App {
 
     pub tab: ActiveTab,
     pub theme: Theme,
+    pub tick_interval_ms: u64,
     pub paused: bool,
     pub show_help_overlay: bool,
     pub anomalies_only: bool,
@@ -161,6 +163,7 @@ impl App {
             export_path: cli.export_jsonl.clone(),
             tab: ActiveTab::from_1based(cli.tab),
             theme: Theme::from_kind(ThemeKind::from_name(&cli.theme)),
+            tick_interval_ms: cli.interval_ms.clamp(SPEED_STEPS_MS[0], SPEED_STEPS_MS[SPEED_STEPS_MS.len() - 1]),
             paused: false,
             show_help_overlay: false,
             anomalies_only: true,
@@ -426,6 +429,43 @@ impl App {
     pub fn cycle_theme(&mut self) {
         self.theme = Theme::from_kind(self.theme.kind.next());
         self.status_banner = format!("Switched palette -> {}", self.theme.kind.name());
+    }
+
+    pub fn update_hz(&self) -> f64 {
+        1000.0 / (self.tick_interval_ms.max(1) as f64)
+    }
+
+    /// Press '+' / '=' -> faster updates (smaller tick interval in ms)
+    pub fn speed_up(&mut self) {
+        let next = SPEED_STEPS_MS
+            .iter()
+            .rev()
+            .copied()
+            .find(|&ms| ms < self.tick_interval_ms)
+            .unwrap_or(SPEED_STEPS_MS[0]);
+        self.tick_interval_ms = next;
+        let bound = if next == SPEED_STEPS_MS[0] { " (MAX SPEED)" } else { "" };
+        self.status_banner = format!(
+            "Update speed: {} ms ({:.1} Hz){bound} — press [+/-] to adjust",
+            self.tick_interval_ms,
+            self.update_hz()
+        );
+    }
+
+    /// Press '-' / '_' -> slower updates (larger tick interval in ms)
+    pub fn speed_down(&mut self) {
+        let next = SPEED_STEPS_MS
+            .iter()
+            .copied()
+            .find(|&ms| ms > self.tick_interval_ms)
+            .unwrap_or(SPEED_STEPS_MS[SPEED_STEPS_MS.len() - 1]);
+        self.tick_interval_ms = next;
+        let bound = if next == SPEED_STEPS_MS[SPEED_STEPS_MS.len() - 1] { " (MIN SPEED)" } else { "" };
+        self.status_banner = format!(
+            "Update speed: {} ms ({:.1} Hz){bound} — press [+/-] to adjust",
+            self.tick_interval_ms,
+            self.update_hz()
+        );
     }
 }
 

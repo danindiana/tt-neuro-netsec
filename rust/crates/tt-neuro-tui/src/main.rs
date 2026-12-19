@@ -84,13 +84,13 @@ fn main() -> Result<()> {
     let mut terminal = Terminal::new(backend)?;
     terminal.clear()?;
 
-    let tick_rate = Duration::from_millis(cli.interval_ms.max(100));
     let mut last_tick = Instant::now();
 
     let run_res: Result<()> = (|| {
         loop {
             terminal.draw(|f| ui::draw(f, &app))?;
 
+            let tick_rate = Duration::from_millis(app.tick_interval_ms.max(50));
             let timeout = tick_rate.saturating_sub(last_tick.elapsed());
             if event::poll(timeout)? {
                 if let Event::Key(key) = event::read()? {
@@ -200,12 +200,15 @@ fn main() -> Result<()> {
                         }
                         KeyCode::Char('e') => app.export_alerts_jsonl(),
                         KeyCode::Char('t') => app.cycle_theme(),
+                        KeyCode::Char('+') | KeyCode::Char('=') => app.speed_up(),
+                        KeyCode::Char('-') | KeyCode::Char('_') => app.speed_down(),
                         KeyCode::Char('r') => app.reset_stats(),
                         _ => {}
                     }
                 }
             }
 
+            let tick_rate = Duration::from_millis(app.tick_interval_ms.max(50));
             if last_tick.elapsed() >= tick_rate {
                 if !app.paused {
                     app.step_tick(false);
@@ -300,6 +303,21 @@ mod tests {
             app.cycle_theme();
         }
         assert_eq!(app.theme.kind, initial);
+
+        // +/- update speed stepping & clamping (50 ms .. 3000 ms)
+        assert_eq!(app.tick_interval_ms, 450);
+        app.speed_up();
+        assert_eq!(app.tick_interval_ms, 250);
+        for _ in 0..10 {
+            app.speed_up();
+        }
+        assert_eq!(app.tick_interval_ms, 50);
+        app.speed_down();
+        assert_eq!(app.tick_interval_ms, 100);
+        for _ in 0..15 {
+            app.speed_down();
+        }
+        assert_eq!(app.tick_interval_ms, 3000);
     }
 
     #[test]

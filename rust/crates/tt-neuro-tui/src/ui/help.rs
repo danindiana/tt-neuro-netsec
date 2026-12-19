@@ -125,6 +125,14 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
             Span::raw("Toggle Anomalies-Only vs All Flows in Inspector"),
         ]),
         Line::from(vec![
+            Span::styled("  [+/-] ", Style::default().fg(th.secondary).add_modifier(Modifier::BOLD)),
+            Span::raw(format!(
+                "Adjust update speed (active: {} ms / {:.1} Hz, range 50..3000 ms)",
+                app.tick_interval_ms,
+                app.update_hz()
+            )),
+        ]),
+        Line::from(vec![
             Span::styled("  [Space] ", Style::default().fg(th.primary).add_modifier(Modifier::BOLD)),
             Span::raw("Pause / Resume live stream"),
         ]),
