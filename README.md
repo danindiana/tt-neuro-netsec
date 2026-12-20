@@ -1,13 +1,17 @@
-# `tt-neuro-netsec` — Tenstorrent Grayskull Neuromorphic Network Security & Packet Inspection Ensemble
+<p align="center">
+  <img src="assets/logo-banner.png" alt="tt-neuro-netsec — Tenstorrent Grayskull Neuromorphic Network Security Ensemble" width="100%" />
+</p>
 
-[![Architecture](https://img.shields.io/badge/Architecture-Rust%20%2B%20C%2B%2B20%20%2B%20RISC--V%20Tensix-orange?style=flat-square)](#polyglot-modular-architecture)
-[![TUI](https://img.shields.io/badge/Ratatui%20TUI-tt--neuro--tui%20v1.3.0-f778ba?style=flat-square)](#interactive-rust-ratatui-tui-tt-neuro-tui)
-[![X540-T2](https://img.shields.io/badge/Intel%20X540--T2-TPACKET__V3%20%7C%20942%20Mbps%20%7C%200%20Drops-ff8c00?style=flat-square)](#intel-x540-t2-10gbe--dual-grayskull-hardware-integration)
-[![Silicon](https://img.shields.io/badge/Tenstorrent-Dual%20Grayskull%20e150%20%2B%20e75%20(196%20Cores)-3fb950?style=flat-square)](#verified-dual-grayskull-silicon-benchmarks)
-[![Peak Throughput](https://img.shields.io/badge/Peak%20Silicon-123%2C249%20flows%2Fs%20(11.36x)-58a6ff?style=flat-square)](#1-end-to-end-batch-scaling-cpu-vs-e150-vs-e75-vs-dual-196-core)
-[![Detection](https://img.shields.io/badge/AUROC-1.0000%20%7C%20Family--ID%20100%25-bc8cff?style=flat-square)](#recursive-self-improving-adversarial-audit-cycles-03)
-[![Memory Safety](https://img.shields.io/badge/Rust%20DPI-%23!%5Bforbid(unsafe__code)%5D%20%7C%20ASan%2FUBSan%20Clean-39c5cf?style=flat-square)](#testing-sanitizers--reproducibility)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE)
+<p align="center">
+  <a href="#polyglot-modular-architecture"><img src="https://img.shields.io/badge/Architecture-Rust%20%2B%20C%2B%2B20%20%2B%20RISC--V%20Tensix-orange?style=flat-square" alt="Architecture" /></a>
+  <a href="#interactive-rust-ratatui-tui-tt-neuro-tui"><img src="https://img.shields.io/badge/Ratatui%20TUI-tt--neuro--tui%20v1.3.0-f778ba?style=flat-square" alt="TUI" /></a>
+  <a href="#intel-x540-t2-10gbe--dual-grayskull-hardware-integration"><img src="https://img.shields.io/badge/Intel%20X540--T2-TPACKET__V3%20%7C%20942%20Mbps%20%7C%200%20Drops-ff8c00?style=flat-square" alt="X540-T2" /></a>
+  <a href="#verified-dual-grayskull-silicon-benchmarks"><img src="https://img.shields.io/badge/Tenstorrent-Dual%20Grayskull%20e150%20%2B%20e75%20(196%20Cores)-3fb950?style=flat-square" alt="Silicon" /></a>
+  <a href="#1-end-to-end-batch-scaling-cpu-vs-e150-vs-e75-vs-dual-196-core"><img src="https://img.shields.io/badge/Peak%20Silicon-123%2C249%20flows%2Fs%20(11.36x)-58a6ff?style=flat-square" alt="Peak Throughput" /></a>
+  <a href="#recursive-self-improving-adversarial-audit-cycles-03"><img src="https://img.shields.io/badge/AUROC-1.0000%20%7C%20Family--ID%20100%25-bc8cff?style=flat-square" alt="Detection" /></a>
+  <a href="#testing-sanitizers--reproducibility"><img src="https://img.shields.io/badge/Rust%20DPI-%23!%5Bforbid(unsafe__code)%5D%20%7C%20ASan%2FUBSan%20Clean-39c5cf?style=flat-square" alt="Memory Safety" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow?style=flat-square" alt="License: MIT" /></a>
+</p>
 
 **`tt-neuro-netsec`** is a production-grade, compiled polyglot (**Rust + C++20 + Bare-Metal RISC-V Tensix C++ Kernels**) packet/network inspection and **5-expert heterogeneous neuromorphic anomaly detection ensemble** engineered for **Tenstorrent Grayskull (`e150` + `e75`)** accelerators—with seamless portable CPU AVX2/native fallback so any Linux host can install and run it in seconds.
 
