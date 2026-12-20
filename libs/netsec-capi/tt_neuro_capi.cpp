@@ -40,9 +40,18 @@ static void copy_verdict(const netsec::FlowVerdict& src, tt_neuro_verdict_c& dst
     dst.p_ae            = src.experts.p_ae;
     dst.p_hdc           = src.experts.p_hdc;
     dst.p_dpi           = src.experts.p_dpi;
-    dst.top_feat_idx[0] = src.top_feature_idx[0];
-    dst.top_feat_idx[1] = src.top_feature_idx[1];
-    dst.top_feat_idx[2] = src.top_feature_idx[2];
+    dst.top_feat_idx[0]    = src.top_feature_idx[0];
+    dst.top_feat_idx[1]    = src.top_feature_idx[1];
+    dst.top_feat_idx[2]    = src.top_feature_idx[2];
+    dst.top_feat_delta[0]  = src.top_feature_delta[0];
+    dst.top_feat_delta[1]  = src.top_feature_delta[1];
+    dst.top_feat_delta[2]  = src.top_feature_delta[2];
+    dst.conformal_p_val    = src.conformal_p_val;
+    dst.conformal_conf     = src.conformal_conf;
+    dst.drift_uncertain    = src.drift_uncertain ? 1 : 0;
+    dst.deepaid_ref_proto  = src.deepaid_ref_proto;
+    dst.fast_path_screened = src.fast_path_screened ? 1 : 0;
+    dst._pad0              = 0;
 }
 
 extern "C" {
@@ -164,6 +173,18 @@ int tt_neuro_get_homeostasis(tt_neuro_ctx_t* ctx, float* theta_out, int* frozen_
     if (!ctx) return -1;
     if (theta_out)  *theta_out  = ctx->ensemble.homeostasis().threshold();
     if (frozen_out) *frozen_out = ctx->ensemble.homeostasis().is_frozen() ? 1 : 0;
+    return 0;
+}
+
+int tt_neuro_get_sketch_stats(tt_neuro_ctx_t* ctx, tt_neuro_sketch_stats_c* out) {
+    if (!ctx || !out) return -1;
+    auto st = ctx->flow_engine.sketch_stats();
+    out->total_pkts        = st.total_pkts;
+    out->heavy_pkts        = st.heavy_pkts;
+    out->light_pkts        = st.light_pkts;
+    out->ostracisms        = st.ostracisms;
+    out->active_elephants  = st.active_elephants;
+    out->top_elephant_pkts = st.top_elephant_pkts;
     return 0;
 }
 

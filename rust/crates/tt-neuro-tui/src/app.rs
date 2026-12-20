@@ -8,7 +8,7 @@ use std::time::Instant;
 use anyhow::Result;
 
 use crate::cli::Cli;
-use crate::ffi::{CardScanMode, CardTelemetry, NeuroEngine, NicTelemetry, Verdict};
+use crate::ffi::{CardScanMode, CardTelemetry, NeuroEngine, NicTelemetry, SketchStats, Verdict};
 use crate::theme::{Theme, ThemeKind};
 
 pub const HISTORY_LEN: usize = 80;
@@ -240,10 +240,13 @@ pub struct App {
     pub last_flows_per_sec: f64,
     pub class_counts: [u64; 11],
 
-    // Consensus breakdown across experts
+    // Consensus breakdown across experts + Research Telemetry (TRANSCENDENT ICE, HorusEye, Elastic Sketch)
     pub votes_unanimous_5: u64,
     pub votes_majority_3_4: u64,
     pub votes_specialist_1_2: u64,
+    pub total_drift_uncertain: u64,
+    pub total_fast_path_screened: u64,
+    pub sketch_stats: SketchStats,
 
     // CUSUM Homeostasis state
     pub homeostasis_theta: f32,
@@ -362,6 +365,9 @@ impl App {
             votes_unanimous_5: 0,
             votes_majority_3_4: 0,
             votes_specialist_1_2: 0,
+            total_drift_uncertain: 0,
+            total_fast_path_screened: 0,
+            sketch_stats: SketchStats::default(),
             homeostasis_theta: theta,
             homeostasis_frozen: frozen,
             fps_hist: VecDeque::with_capacity(HISTORY_LEN),
@@ -515,6 +521,12 @@ impl App {
             sum_p[2] += v.p_ae as f64;
             sum_p[3] += v.p_hdc as f64;
             sum_p[4] += v.p_dpi as f64;
+            if v.drift_uncertain {
+                self.total_drift_uncertain += 1;
+            }
+            if v.fast_path_screened {
+                self.total_fast_path_screened += 1;
+            }
             if v.is_anomaly {
                 alerts += 1;
                 self.total_alerts += 1;
@@ -550,6 +562,7 @@ impl App {
         let (theta, frozen) = self.engine.homeostasis();
         self.homeostasis_theta = theta;
         self.homeostasis_frozen = frozen;
+        self.sketch_stats = self.engine.sketch_stats();
         self.refresh_telemetry();
     }
 
@@ -656,6 +669,8 @@ impl App {
         self.votes_unanimous_5 = 0;
         self.votes_majority_3_4 = 0;
         self.votes_specialist_1_2 = 0;
+        self.total_drift_uncertain = 0;
+        self.total_fast_path_screened = 0;
         self.verdicts.clear();
         self.selected_row = 0;
         self.status_banner = "Counters & alert ring reset cleanly.".to_string();

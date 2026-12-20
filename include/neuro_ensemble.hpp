@@ -27,7 +27,7 @@ namespace netsec {
 
 struct NeuroEnsembleWeights {
     static constexpr uint32_t MAGIC   = 0x54544E53u; // "TTNS"
-    static constexpr uint32_t VERSION = 2;
+    static constexpr uint32_t VERSION = 3; // v3 adds TRANSCENDENT ICE cal_scores + DeepAID benign_ref_centroids (loads v2 cleanly)
 
     // 1. Feature Standardizer (fitted on benign baseline)
     std::array<float, FEATURE_DIM> feat_mean{};
@@ -75,6 +75,12 @@ struct NeuroEnsembleWeights {
     std::array<float, 5> meta_weights{0.22f, 0.22f, 0.24f, 0.14f, 0.35f};
     float meta_bias      = -0.35f;
     float base_threshold = 0.52f;
+
+    // 7. Research-Derived Calibration & Counterfactual Tables (v3)
+    //    - TRANSCENDENT (IEEE S&P 2022): sorted benign nonconformity scores (max 512 quantiles)
+    //    - DeepAID (ACM CCS 2021): K benign feature-space reference centroids [K x 64]
+    std::vector<float> cal_scores;
+    std::vector<float> benign_ref_centroids;
 
     bool trained = false;
 
@@ -164,6 +170,8 @@ struct NeuroEnsembleWeights {
         float sh = 1.0f / std::sqrt(static_cast<float>(FEATURE_DIM));
         for (auto& w : hdc_proj) w = nd(rng) * sh;
         hdc_protos.assign(HDC_DIM * HDC_MAX_PROTOS, 0.0f);
+        cal_scores.clear();
+        benign_ref_centroids.clear();
     }
 
     // Save binary .ttneuro model with FNV-64 integrity checksum
@@ -200,6 +208,8 @@ struct NeuroEnsembleWeights {
         push_pod(hdc_num_protos);
         push_pod(exp_mean); push_pod(exp_std); push_pod(exp_p99);
         push_pod(meta_weights); push_pod(meta_bias); push_pod(base_threshold);
+        push_vec(cal_scores);
+        push_vec(benign_ref_centroids);
 
         uint64_t h = 14695981039346656037ULL;
         for (uint8_t b : blob) { h ^= b; h *= 1099511628211ULL; }
@@ -247,7 +257,9 @@ struct NeuroEnsembleWeights {
 
         uint32_t magic = 0, ver = 0;
         rd_pod(magic); rd_pod(ver);
-        if (magic != MAGIC || ver != VERSION) throw std::runtime_error("Unsupported .ttneuro magic/version");
+        if (magic != MAGIC || (ver != 2 && ver != VERSION)) {
+            throw std::runtime_error("Unsupported .ttneuro magic/version");
+        }
 
         rd_pod(feat_mean); rd_pod(feat_inv_std);
         rd_vec(snn_w1, FEATURE_DIM * SNN_HIDDEN_1);
@@ -274,6 +286,13 @@ struct NeuroEnsembleWeights {
         rd_pod(hdc_num_protos);
         rd_pod(exp_mean); rd_pod(exp_std); rd_pod(exp_p99);
         rd_pod(meta_weights); rd_pod(meta_bias); rd_pod(base_threshold);
+        if (ver >= 3) {
+            rd_vec(cal_scores, 4096);
+            rd_vec(benign_ref_centroids, HDC_MAX_PROTOS * FEATURE_DIM);
+        } else {
+            cal_scores.clear();
+            benign_ref_centroids.clear();
+        }
         trained = true;
     }
 };
@@ -343,6 +362,16 @@ inline float evaluate_dpi_spectral_expert(const FlowFeatureRecord& rec) {
     // 11. Fragmentation / VLAN stacking / malformed framing
     if (x[63] > 0.05f) {
         score += 1.6f * std::min(1.5f, x[63] * 4.0f);
+    }
+
+    // 12. Whisper (ACM CCS 2021) DFT frequency-domain + Kitsune AfterImage (NDSS 2018) reinforcement:
+    //     Catches traffic-space padded/jittered C2 beacons & covert outbound channels whose
+    //     high-frequency packet-size spectral oscillations persist despite random padding/jitter.
+    if (rec.whisper_hf_energy > 0.62f && x[12] > std::log1p(150.0f) && x[10] > 0.35f && x[45] > 0.72f) {
+        score += 1.4f * rec.whisper_hf_energy;
+    }
+    if (rec.afterimage_burst_ratio > 6.5f && (x[30] > 0.45f || (x[20] > 0.5f && x[11] > std::log1p(10.0f)))) {
+        score += 1.1f;
     }
 
     return sanitize_f32(score, 12.0f);
@@ -865,14 +894,33 @@ public:
             w_.exp_p99[e]  = std::max(p99, w_.exp_mean[e] + 2.0f * w_.exp_std[e]);
         }
 
+        // 6b. TRANSCENDENT (IEEE S&P 2022) Inductive Conformal Evaluator (ICE) calibration:
+        //     Compute fused benign nonconformity scores on the training manifold and store
+        //     up to 256 sorted quantiles for distribution-free O(log N) credibility p-values!
+        w_.cal_scores.clear();
         w_.trained = true;
         homeostasis_.reset(w_.base_threshold);
+        {
+            auto cal_v = fuse_expert_scores(benign_flows, s_snn, s_lsm, s_ae, s_hdc, s_dpi, nullptr, false);
+            std::vector<float> alphas;
+            alphas.reserve(cal_v.size());
+            for (const auto& cv : cal_v) alphas.push_back(cv.anomaly_prob);
+            std::sort(alphas.begin(), alphas.end());
+            const size_t M = std::min<size_t>(256, alphas.size());
+            w_.cal_scores.resize(M);
+            for (size_t i = 0; i < M; ++i) {
+                size_t src_i = (M <= 1) ? 0 : (i * (alphas.size() - 1)) / (M - 1);
+                w_.cal_scores[i] = alphas[src_i];
+            }
+        }
 
         if (verbose) {
             std::cout << "[train] Fitted 5-Expert Neuromorphic Ensemble on " << N << " benign flows.\n"
                       << "        Benign p99 thresholds: SNN=" << w_.exp_p99[0]
                       << " LSM=" << w_.exp_p99[1] << " AE=" << w_.exp_p99[2]
-                      << " HDC=" << w_.exp_p99[3] << " DPI=" << w_.exp_p99[4] << "\n";
+                      << " HDC=" << w_.exp_p99[3] << " DPI=" << w_.exp_p99[4]
+                      << " | ICE cal=" << w_.cal_scores.size()
+                      << " | DeepAID refs=" << w_.hdc_num_protos << "\n";
         }
     }
 
@@ -971,23 +1019,72 @@ public:
             }
             float p_or = 1.0f - prod;
 
-            v.anomaly_prob    = std::max(p_log, p_or);
-            v.is_anomaly      = (v.anomaly_prob >= theta);
-            v.predicted_class = classify_attack_family(batch[b], v.is_anomaly);
+            v.anomaly_prob       = std::max(p_log, p_or);
+            v.is_anomaly         = (v.anomaly_prob >= theta);
+            v.predicted_class    = classify_attack_family(batch[b], v.is_anomaly);
+            v.fast_path_screened = clean_inbound_tcp_download && !v.is_anomaly;
             if (v.is_anomaly) ++alert_cnt;
 
-            // Explainability: find top-3 anomalous standardized features
+            // TRANSCENDENT (IEEE S&P 2022) Inductive Conformal Evaluator (ICE):
+            //   p_cred = (1 + #{alpha_i >= alpha_test}) / (N_cal + 1) in (0, 1]
+            //   Low p_cred -> test flow is statistically atypical of benign traffic!
+            if (!w_.cal_scores.empty()) {
+                auto it_ge = std::lower_bound(w_.cal_scores.begin(), w_.cal_scores.end(), v.anomaly_prob);
+                size_t n_ge = static_cast<size_t>(std::distance(it_ge, w_.cal_scores.end()));
+                v.conformal_p_val = static_cast<float>(n_ge + 1) / static_cast<float>(w_.cal_scores.size() + 1);
+            } else {
+                // Analytical fallback when evaluating a legacy v2 .ttneuro file
+                v.conformal_p_val = std::clamp(1.0f - v.anomaly_prob, 0.002f, 1.0f);
+            }
+            // Conformal confidence: 1 - min(p_benign, p_alt_anomaly); high when unambiguous!
+            float p_alt_anom = std::clamp(1.0f - v.anomaly_prob, 0.0f, 1.0f);
+            v.conformal_conf = std::clamp(1.0f - std::min(v.conformal_p_val, p_alt_anom), 0.0f, 1.0f);
+            // Drift / boundary rejection indicator: near-threshold or low-credibility ambiguous verdict
+            bool near_boundary = (std::abs(v.anomaly_prob - theta) <= 0.10f);
+            v.drift_uncertain = (near_boundary && v.conformal_p_val <= 0.08f) ||
+                                (!v.is_anomaly && neural_votes == 1 && v.anomaly_prob >= 0.35f);
+
+            // DeepAID (ACM CCS 2021) Counterfactual Benign-Reference Explanations:
+            //   Find nearest standardized benign cluster centroid ref_k and compute exact signed
+            //   deviations (x_norm - ref_k) so operators see "+5.4s vs benign ref#3"!
+            std::array<float, FEATURE_DIM> x_norm{};
+            normalize_vec(batch[b].features, x_norm.data());
+
+            uint32_t ref_k = 0;
+            bool has_refs = (w_.hdc_num_protos > 0 &&
+                             w_.benign_ref_centroids.size() >= static_cast<size_t>(w_.hdc_num_protos) * FEATURE_DIM);
+            if (has_refs) {
+                float best_d2 = 1e30f;
+                for (uint32_t k = 0; k < w_.hdc_num_protos; ++k) {
+                    const float* c = &w_.benign_ref_centroids[k * FEATURE_DIM];
+                    float d2 = 0.0f;
+                    for (uint32_t d = 0; d < FEATURE_DIM; ++d) {
+                        float df = x_norm[d] - c[d];
+                        d2 += df * df;
+                    }
+                    if (d2 < best_d2) { best_d2 = d2; ref_k = k; }
+                }
+            }
+            v.deepaid_ref_proto = static_cast<uint8_t>(ref_k);
+
             std::array<std::pair<float, uint32_t>, FEATURE_DIM> contrib;
+            std::array<float, FEATURE_DIM> signed_delta{};
             for (uint32_t d = 0; d < FEATURE_DIM; ++d) {
-                float mag = std::abs((batch[b].features[d] - w_.feat_mean[d]) * w_.feat_inv_std[d]);
-                if (ae_per_feat) mag = 0.5f * mag + 0.5f * (*ae_per_feat)[b * FEATURE_DIM + d];
+                float delta = has_refs
+                    ? (x_norm[d] - w_.benign_ref_centroids[ref_k * FEATURE_DIM + d])
+                    : x_norm[d];
+                signed_delta[d] = sanitize_f32(delta, 25.0f);
+                float mag = std::abs(signed_delta[d]);
+                if (ae_per_feat) mag = 0.55f * mag + 0.45f * (*ae_per_feat)[b * FEATURE_DIM + d];
                 contrib[d] = {mag, d};
             }
             std::partial_sort(contrib.begin(), contrib.begin() + 3, contrib.end(),
                 [](const auto& a, const auto& b) { return a.first > b.first; });
             for (int k = 0; k < 3; ++k) {
-                v.top_feature_idx[k] = contrib[k].second;
-                v.top_feature_val[k] = contrib[k].first;
+                uint32_t d = contrib[k].second;
+                v.top_feature_idx[k]   = d;
+                v.top_feature_val[k]   = contrib[k].first;
+                v.top_feature_delta[k] = signed_delta[d];
             }
             v.explanation = std::string(feature_name(v.top_feature_idx[0])) + ", " +
                             feature_name(v.top_feature_idx[1]) + ", " +
@@ -1189,6 +1286,47 @@ private:
                 } else {
                     for (uint32_t d = 0; d < HDC_DIM; ++d) cents[k][d] = (cents[k][d] >= 0.0f) ? 1.0f : -1.0f;
                 }
+            }
+        }
+
+        // OnlineHD (Hernandez-Cano et al., DATE 2021) similarity-weighted prototype sharpening:
+        // Weight each benign hypervector update by (1 - cos(h, P_k)) so boundary/minority benign
+        // modes sharpen cluster prototypes without saturating on frequent traffic!
+        std::vector<std::vector<float>> acc_cents(K, std::vector<float>(HDC_DIM, 0.0f));
+        for (uint32_t k = 0; k < K; ++k) acc_cents[k] = cents[k];
+        const float inv_hdc = 1.0f / static_cast<float>(HDC_DIM);
+        for (int ep = 0; ep < 3; ++ep) {
+            for (uint32_t i = 0; i < N; ++i) {
+                uint32_t k = assign[i];
+                const float* hi = &H[i * HDC_DIM];
+                float dot = 0.0f;
+                for (uint32_t d = 0; d < HDC_DIM; ++d) dot += hi[d] * cents[k][d];
+                float cos_sim = std::clamp(dot * inv_hdc, -1.0f, 1.0f);
+                float alpha_w = 0.25f * (1.0f - cos_sim); // OnlineHD adaptive weight
+                for (uint32_t d = 0; d < HDC_DIM; ++d) acc_cents[k][d] += alpha_w * hi[d];
+            }
+            for (uint32_t k = 0; k < K; ++k) {
+                for (uint32_t d = 0; d < HDC_DIM; ++d) {
+                    cents[k][d] = (acc_cents[k][d] >= 0.0f) ? 1.0f : -1.0f;
+                }
+            }
+        }
+
+        // DeepAID (Han et al., ACM CCS 2021): persist K benign feature-space reference centroids [K x 64]
+        w_.benign_ref_centroids.assign(static_cast<size_t>(K) * FEATURE_DIM, 0.0f);
+        std::vector<uint32_t> ref_cnt(K, 0);
+        for (uint32_t i = 0; i < N; ++i) {
+            uint32_t k = assign[i];
+            ++ref_cnt[k];
+            const float* xi = &X[i * FEATURE_DIM];
+            float* rc = &w_.benign_ref_centroids[k * FEATURE_DIM];
+            for (uint32_t d = 0; d < FEATURE_DIM; ++d) rc[d] += xi[d];
+        }
+        for (uint32_t k = 0; k < K; ++k) {
+            float* rc = &w_.benign_ref_centroids[k * FEATURE_DIM];
+            if (ref_cnt[k] > 0) {
+                float inv_c = 1.0f / static_cast<float>(ref_cnt[k]);
+                for (uint32_t d = 0; d < FEATURE_DIM; ++d) rc[d] *= inv_c;
             }
         }
 

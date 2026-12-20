@@ -31,6 +31,24 @@ pub struct TtNeuroVerdictC {
     pub p_hdc: f32,
     pub p_dpi: f32,
     pub top_feat_idx: [u32; 3],
+    pub top_feat_delta: [f32; 3],
+    pub conformal_p_val: f32,
+    pub conformal_conf: f32,
+    pub drift_uncertain: u8,
+    pub deepaid_ref_proto: u8,
+    pub fast_path_screened: u8,
+    pub _pad0: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+pub struct TtNeuroSketchStatsC {
+    pub total_pkts: u64,
+    pub heavy_pkts: u64,
+    pub light_pkts: u64,
+    pub ostracisms: u64,
+    pub active_elephants: u32,
+    pub top_elephant_pkts: u32,
 }
 
 #[repr(C)]
@@ -121,6 +139,7 @@ extern "C" {
     fn tt_neuro_ingest_benign_burst(ctx: *mut TtNeuroCtx, burst_flows: u32, seed: u64) -> u64;
     fn tt_neuro_flush_and_evaluate(ctx: *mut TtNeuroCtx, out: *mut TtNeuroVerdictC, max_out: usize) -> usize;
     fn tt_neuro_get_homeostasis(ctx: *mut TtNeuroCtx, theta_out: *mut f32, frozen_out: *mut c_int) -> c_int;
+    fn tt_neuro_get_sketch_stats(ctx: *mut TtNeuroCtx, out: *mut TtNeuroSketchStatsC) -> c_int;
     fn tt_neuro_set_threshold(ctx: *mut TtNeuroCtx, theta: f32) -> c_int;
     fn tt_neuro_calibrate_live(
         ctx: *mut TtNeuroCtx,
@@ -197,7 +216,24 @@ pub struct Verdict {
     pub p_hdc: f32,
     pub p_dpi: f32,
     pub top_features: [String; 3],
+    pub top_feature_deltas: [f32; 3],
+    pub conformal_p_val: f32,
+    pub conformal_conf: f32,
+    pub drift_uncertain: bool,
+    pub deepaid_ref_proto: u8,
+    pub fast_path_screened: bool,
     pub vote_mask: String,
+}
+
+#[allow(dead_code)]
+#[derive(Debug, Clone, Copy, Default)]
+pub struct SketchStats {
+    pub total_pkts: u64,
+    pub heavy_pkts: u64,
+    pub light_pkts: u64,
+    pub ostracisms: u64,
+    pub active_elephants: u32,
+    pub top_elephant_pkts: u32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -370,6 +406,22 @@ impl NeuroEngine {
         (theta, frozen != 0)
     }
 
+    pub fn sketch_stats(&self) -> SketchStats {
+        let mut raw = TtNeuroSketchStatsC::default();
+        if unsafe { tt_neuro_get_sketch_stats(self.ctx, &mut raw) } == 0 {
+            SketchStats {
+                total_pkts: raw.total_pkts,
+                heavy_pkts: raw.heavy_pkts,
+                light_pkts: raw.light_pkts,
+                ostracisms: raw.ostracisms,
+                active_elephants: raw.active_elephants,
+                top_elephant_pkts: raw.top_elephant_pkts,
+            }
+        } else {
+            SketchStats::default()
+        }
+    }
+
     pub fn set_threshold(&mut self, theta: f32) -> (f32, bool) {
         unsafe { tt_neuro_set_threshold(self.ctx, theta) };
         self.homeostasis()
@@ -474,6 +526,12 @@ impl NeuroEngine {
                 p_hdc: r.p_hdc,
                 p_dpi: r.p_dpi,
                 top_features: [f0, f1, f2],
+                top_feature_deltas: r.top_feat_delta,
+                conformal_p_val: r.conformal_p_val,
+                conformal_conf: r.conformal_conf,
+                drift_uncertain: r.drift_uncertain != 0,
+                deepaid_ref_proto: r.deepaid_ref_proto,
+                fast_path_screened: r.fast_path_screened != 0,
                 vote_mask: mask,
             });
         }

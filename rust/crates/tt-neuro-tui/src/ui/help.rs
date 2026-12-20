@@ -13,7 +13,7 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
         .constraints([Constraint::Percentage(55), Constraint::Percentage(45)])
         .split(area);
 
-    let hdr = Row::new(["Adversarial Probe", "Before", "After (v1.2)", "Status"])
+    let hdr = Row::new(["Adversarial Probe", "Before", "After (v1.4)", "Status"])
         .style(Style::default().fg(th.primary).add_modifier(Modifier::BOLD));
     let rows = vec![
         Row::new(vec![
@@ -62,6 +62,18 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
             Cell::from("P8: Native IPv6 + 802.1Q VLAN"),
             Cell::from("Untested").style(Style::default().fg(th.muted)),
             Cell::from("100.0% (40/40)").style(Style::default().fg(th.ok).add_modifier(Modifier::BOLD)),
+            Cell::from("PASS").style(Style::default().fg(th.ok).add_modifier(Modifier::BOLD)),
+        ]),
+        Row::new(vec![
+            Cell::from("P9: NDSS'21 Pad+Jitter Evasion"),
+            Cell::from("Untested").style(Style::default().fg(th.muted)),
+            Cell::from("100.0% (40/40)").style(Style::default().fg(th.ok).add_modifier(Modifier::BOLD)),
+            Cell::from("PASS").style(Style::default().fg(th.ok).add_modifier(Modifier::BOLD)),
+        ]),
+        Row::new(vec![
+            Cell::from("P10: ICE Conformal+ElasticSketch"),
+            Cell::from("Untested").style(Style::default().fg(th.muted)),
+            Cell::from("p<0.01, 0 ovf").style(Style::default().fg(th.ok).add_modifier(Modifier::BOLD)),
             Cell::from("PASS").style(Style::default().fg(th.ok).add_modifier(Modifier::BOLD)),
         ]),
         Row::new(vec![

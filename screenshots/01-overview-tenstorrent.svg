@@ -3,7 +3,7 @@
   <circle cx="20" cy="17" r="5.5" fill="#ff5f56"/>
   <circle cx="38" cy="17" r="5.5" fill="#ffbd2e"/>
   <circle cx="56" cy="17" r="5.5" fill="#27c93f"/>
-  <text x="602.0" y="21" fill="#8b949e" font-family="'DejaVu Sans Mono','Liberation Mono',monospace" font-size="12" text-anchor="middle">tt-neuro-tui v1.3.0 — 1:Overview [Tenstorrent]</text>
+  <text x="602.0" y="21" fill="#8b949e" font-family="'DejaVu Sans Mono','Liberation Mono',monospace" font-size="12" text-anchor="middle">tt-neuro-tui v1.4.0 — 1:Overview [Tenstorrent]</text>
   <g>
     <rect x="14.0" y="34.0" width="1176.3" height="17.1" fill="#141a23"/>
     <rect x="14.0" y="50.8" width="17.1" height="17.1" fill="#141a23"/>
@@ -27,7 +27,7 @@
     <rect x="14.0" y="252.4" width="8.7" height="17.1" fill="#141a23"/>
     <rect x="568.4" y="252.4" width="621.9" height="17.1" fill="#141a23"/>
     <rect x="14.0" y="269.2" width="8.7" height="17.1" fill="#141a23"/>
-    <rect x="198.8" y="269.2" width="159.9" height="17.1" fill="#3fb950"/>
+    <rect x="198.8" y="269.2" width="117.9" height="17.1" fill="#3fb950"/>
     <rect x="568.4" y="269.2" width="621.9" height="17.1" fill="#141a23"/>
     <rect x="14.0" y="286.0" width="8.7" height="17.1" fill="#141a23"/>
     <rect x="568.4" y="286.0" width="621.9" height="17.1" fill="#141a23"/>
@@ -67,7 +67,7 @@
   <g font-family="'DejaVu Sans Mono','Liberation Mono','Courier New',monospace" font-size="13.2" xml:space="preserve">
     <path d="M 22.4 42.4 L 18.2 42.4 L 18.2 50.8" fill="none" stroke="#58a6ff" stroke-width="1.2"/>
     <text x="30.8" y="46.8" fill="#58a6ff" font-weight="bold">tt-neuro-netsec</text>
-    <text x="165.2" y="46.8" fill="#8b949e">v1.3.0</text>
+    <text x="165.2" y="46.8" fill="#8b949e">v1.4.0</text>
     <text x="224.0" y="46.8" fill="#3fb950" font-weight="bold">[DUAL 196c]</text>
     <line x1="324.8" y1="42.4" x2="333.2" y2="42.4" stroke="#58a6ff" stroke-width="1.2"/>
     <line x1="333.2" y1="42.4" x2="341.6" y2="42.4" stroke="#58a6ff" stroke-width="1.2"/>
@@ -347,37 +347,37 @@
     <line x1="1173.2" y1="92.8" x2="1181.6" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
     <path d="M 1181.6 92.8 L 1185.8 92.8 L 1185.8 101.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
     <line x1="18.2" y1="101.2" x2="18.2" y2="118.0" stroke="#30363d" stroke-width="1.2"/>
-    <text x="22.4" y="114.0" fill="#58a6ff" font-weight="bold">28164 flows/s</text>
+    <text x="22.4" y="114.0" fill="#58a6ff" font-weight="bold">26443 flows/s</text>
     <line x1="211.4" y1="101.2" x2="211.4" y2="118.0" stroke="#30363d" stroke-width="1.2"/>
     <line x1="219.8" y1="101.2" x2="219.8" y2="118.0" stroke="#30363d" stroke-width="1.2"/>
     <text x="224.0" y="114.0" fill="#39c5cf" font-weight="bold">1785 flows</text>
     <line x1="413.0" y1="101.2" x2="413.0" y2="118.0" stroke="#30363d" stroke-width="1.2"/>
     <line x1="421.4" y1="101.2" x2="421.4" y2="118.0" stroke="#30363d" stroke-width="1.2"/>
-    <text x="425.6" y="114.0" fill="#3fb950" font-weight="bold">611 alerts</text>
+    <text x="425.6" y="114.0" fill="#3fb950" font-weight="bold">612 alerts</text>
     <line x1="606.2" y1="101.2" x2="606.2" y2="118.0" stroke="#30363d" stroke-width="1.2"/>
     <line x1="614.6" y1="101.2" x2="614.6" y2="118.0" stroke="#30363d" stroke-width="1.2"/>
     <text x="618.8" y="114.0" fill="#d29922" font-weight="bold">FROZEN (GUARD)</text>
     <line x1="807.8" y1="101.2" x2="807.8" y2="118.0" stroke="#30363d" stroke-width="1.2"/>
     <line x1="816.2" y1="101.2" x2="816.2" y2="118.0" stroke="#30363d" stroke-width="1.2"/>
-    <text x="820.4" y="114.0" fill="#3fb950" font-weight="bold">2 Cards | 67W</text>
+    <text x="820.4" y="114.0" fill="#3fb950" font-weight="bold">2 Cards | 68W</text>
     <line x1="1001.0" y1="101.2" x2="1001.0" y2="118.0" stroke="#30363d" stroke-width="1.2"/>
     <line x1="1009.4" y1="101.2" x2="1009.4" y2="118.0" stroke="#30363d" stroke-width="1.2"/>
     <text x="1013.6" y="114.0" fill="#3fb950" font-weight="bold">2/4 UP | 0 bps</text>
     <line x1="1185.8" y1="101.2" x2="1185.8" y2="118.0" stroke="#30363d" stroke-width="1.2"/>
     <line x1="18.2" y1="118.0" x2="18.2" y2="134.8" stroke="#30363d" stroke-width="1.2"/>
-    <text x="22.4" y="130.8" fill="#8b949e">batch=40 (1.42ms)</text>
+    <text x="22.4" y="130.8" fill="#8b949e">batch=40 (1.51ms)</text>
     <line x1="211.4" y1="118.0" x2="211.4" y2="134.8" stroke="#30363d" stroke-width="1.2"/>
     <line x1="219.8" y1="118.0" x2="219.8" y2="134.8" stroke="#30363d" stroke-width="1.2"/>
     <text x="224.0" y="130.8" fill="#8b949e">36883 wire pkts</text>
     <line x1="413.0" y1="118.0" x2="413.0" y2="134.8" stroke="#30363d" stroke-width="1.2"/>
     <line x1="421.4" y1="118.0" x2="421.4" y2="134.8" stroke="#30363d" stroke-width="1.2"/>
-    <text x="425.6" y="130.8" fill="#8b949e">34.2% rate | last=0</text>
+    <text x="425.6" y="130.8" fill="#8b949e">34.3% rate | last=0</text>
     <line x1="606.2" y1="118.0" x2="606.2" y2="134.8" stroke="#30363d" stroke-width="1.2"/>
     <line x1="614.6" y1="118.0" x2="614.6" y2="134.8" stroke="#30363d" stroke-width="1.2"/>
     <text x="618.8" y="130.8" fill="#8b949e">theta=0.5200 | AUROC 1</text>
     <line x1="807.8" y1="118.0" x2="807.8" y2="134.8" stroke="#30363d" stroke-width="1.2"/>
     <line x1="816.2" y1="118.0" x2="816.2" y2="134.8" stroke="#30363d" stroke-width="1.2"/>
-    <text x="820.4" y="130.8" fill="#8b949e">Peak 35.1C | AER=0</text>
+    <text x="820.4" y="130.8" fill="#8b949e">Peak 36.4C | AER=0</text>
     <line x1="1001.0" y1="118.0" x2="1001.0" y2="134.8" stroke="#30363d" stroke-width="1.2"/>
     <line x1="1009.4" y1="118.0" x2="1009.4" y2="134.8" stroke="#30363d" stroke-width="1.2"/>
     <text x="1013.6" y="130.8" fill="#8b949e">TX 0 bps | Err=0</text>
@@ -587,24 +587,25 @@
     <path d="M 1181.6 160.0 L 1185.8 160.0 L 1185.8 168.4" fill="none" stroke="#30363d" stroke-width="1.2"/>
     <line x1="18.2" y1="168.4" x2="18.2" y2="185.2" stroke="#30363d" stroke-width="1.2"/>
     <rect x="31.1" y="174.7" width="7.9" height="10.7" fill="#58a6ff"/>
-    <rect x="39.5" y="178.9" width="7.9" height="6.5" fill="#58a6ff"/>
+    <rect x="39.5" y="176.8" width="7.9" height="8.6" fill="#58a6ff"/>
     <rect x="47.9" y="170.5" width="7.9" height="14.9" fill="#58a6ff"/>
     <rect x="73.1" y="183.1" width="7.9" height="2.3" fill="#58a6ff"/>
-    <rect x="81.5" y="178.9" width="7.9" height="6.5" fill="#58a6ff"/>
+    <rect x="81.5" y="168.4" width="7.9" height="17.0" fill="#58a6ff"/>
     <rect x="89.9" y="183.1" width="7.9" height="2.3" fill="#58a6ff"/>
-    <rect x="106.7" y="183.1" width="7.9" height="2.3" fill="#58a6ff"/>
+    <rect x="106.7" y="181.0" width="7.9" height="4.4" fill="#58a6ff"/>
     <rect x="115.1" y="170.5" width="7.9" height="14.9" fill="#58a6ff"/>
-    <rect x="123.5" y="183.1" width="7.9" height="2.3" fill="#58a6ff"/>
-    <rect x="140.3" y="181.0" width="7.9" height="4.4" fill="#58a6ff"/>
+    <rect x="123.5" y="178.9" width="7.9" height="6.5" fill="#58a6ff"/>
+    <rect x="140.3" y="178.9" width="7.9" height="6.5" fill="#58a6ff"/>
     <rect x="148.7" y="170.5" width="7.9" height="14.9" fill="#58a6ff"/>
     <rect x="157.1" y="181.0" width="7.9" height="4.4" fill="#58a6ff"/>
     <rect x="173.9" y="181.0" width="7.9" height="4.4" fill="#58a6ff"/>
-    <rect x="190.7" y="181.0" width="7.9" height="4.4" fill="#58a6ff"/>
+    <rect x="182.3" y="183.1" width="7.9" height="2.3" fill="#58a6ff"/>
+    <rect x="190.7" y="178.9" width="7.9" height="6.5" fill="#58a6ff"/>
     <rect x="207.5" y="181.0" width="7.9" height="4.4" fill="#58a6ff"/>
     <rect x="215.9" y="170.5" width="7.9" height="14.9" fill="#58a6ff"/>
     <rect x="224.3" y="181.0" width="7.9" height="4.4" fill="#58a6ff"/>
-    <rect x="241.1" y="181.0" width="7.9" height="4.4" fill="#58a6ff"/>
-    <rect x="249.5" y="168.4" width="7.9" height="17.0" fill="#58a6ff"/>
+    <rect x="241.1" y="178.9" width="7.9" height="6.5" fill="#58a6ff"/>
+    <rect x="249.5" y="172.6" width="7.9" height="12.8" fill="#58a6ff"/>
     <rect x="257.9" y="181.0" width="7.9" height="4.4" fill="#58a6ff"/>
     <line x1="572.6" y1="168.4" x2="572.6" y2="185.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="581.0" y1="168.4" x2="581.0" y2="185.2" stroke="#30363d" stroke-width="1.2"/>
@@ -628,11 +629,11 @@
     <rect x="753.5" y="174.7" width="7.9" height="10.7" fill="#39c5cf"/>
     <rect x="761.9" y="174.7" width="7.9" height="10.7" fill="#39c5cf"/>
     <rect x="770.3" y="174.7" width="7.9" height="10.7" fill="#39c5cf"/>
-    <rect x="787.1" y="174.7" width="7.9" height="10.7" fill="#58a6ff"/>
-    <rect x="795.5" y="174.7" width="7.9" height="10.7" fill="#58a6ff"/>
-    <rect x="803.9" y="174.7" width="7.9" height="10.7" fill="#58a6ff"/>
-    <rect x="812.3" y="174.7" width="7.9" height="10.7" fill="#58a6ff"/>
-    <rect x="820.7" y="174.7" width="7.9" height="10.7" fill="#58a6ff"/>
+    <rect x="787.1" y="168.4" width="7.9" height="17.0" fill="#58a6ff"/>
+    <rect x="795.5" y="168.4" width="7.9" height="17.0" fill="#58a6ff"/>
+    <rect x="803.9" y="168.4" width="7.9" height="17.0" fill="#58a6ff"/>
+    <rect x="812.3" y="168.4" width="7.9" height="17.0" fill="#58a6ff"/>
+    <rect x="820.7" y="168.4" width="7.9" height="17.0" fill="#58a6ff"/>
     <rect x="837.5" y="174.7" width="7.9" height="10.7" fill="#58a6ff"/>
     <rect x="845.9" y="174.7" width="7.9" height="10.7" fill="#58a6ff"/>
     <rect x="854.3" y="174.7" width="7.9" height="10.7" fill="#58a6ff"/>
@@ -679,7 +680,7 @@
     <rect x="173.9" y="185.2" width="7.9" height="17.0" fill="#58a6ff"/>
     <rect x="182.3" y="185.2" width="7.9" height="17.0" fill="#58a6ff"/>
     <rect x="190.7" y="185.2" width="7.9" height="17.0" fill="#58a6ff"/>
-    <rect x="199.1" y="185.2" width="7.9" height="17.0" fill="#58a6ff"/>
+    <rect x="199.1" y="187.3" width="7.9" height="14.9" fill="#58a6ff"/>
     <rect x="207.5" y="185.2" width="7.9" height="17.0" fill="#58a6ff"/>
     <rect x="215.9" y="185.2" width="7.9" height="17.0" fill="#58a6ff"/>
     <rect x="224.3" y="185.2" width="7.9" height="17.0" fill="#58a6ff"/>
@@ -1063,11 +1064,6 @@
     <rect x="291.5" y="252.4" width="7.9" height="17.0" fill="#3fb950"/>
     <rect x="299.9" y="252.4" width="7.9" height="17.0" fill="#3fb950"/>
     <rect x="308.3" y="252.4" width="7.9" height="17.0" fill="#3fb950"/>
-    <rect x="316.7" y="252.4" width="7.9" height="17.0" fill="#3fb950"/>
-    <rect x="325.1" y="252.4" width="7.9" height="17.0" fill="#3fb950"/>
-    <rect x="333.5" y="252.4" width="7.9" height="17.0" fill="#3fb950"/>
-    <rect x="341.9" y="252.4" width="7.9" height="17.0" fill="#3fb950"/>
-    <rect x="350.3" y="252.4" width="7.9" height="17.0" fill="#3fb950"/>
     <line x1="572.6" y1="252.4" x2="572.6" y2="269.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="581.0" y1="252.4" x2="581.0" y2="269.2" stroke="#30363d" stroke-width="1.2"/>
     <rect x="585.5" y="252.4" width="7.9" height="17.0" fill="#f85149"/>
@@ -1144,7 +1140,7 @@
     <rect x="182.3" y="269.2" width="7.9" height="17.0" fill="#3fb950"/>
     <rect x="190.7" y="269.2" width="7.9" height="17.0" fill="#3fb950"/>
     <text x="198.8" y="282.0" fill="#e6edf3" font-weight="bold">SNN-LIF (RISC-V)</text>
-    <text x="350.0" y="282.0" fill="#e6edf3" font-weight="bold">61.2%</text>
+    <text x="350.0" y="282.0" fill="#e6edf3" font-weight="bold">53.1%</text>
     <line x1="572.6" y1="269.2" x2="572.6" y2="286.0" stroke="#30363d" stroke-width="1.2"/>
     <line x1="581.0" y1="269.2" x2="581.0" y2="286.0" stroke="#30363d" stroke-width="1.2"/>
     <rect x="585.5" y="269.2" width="7.9" height="17.0" fill="#f85149"/>
@@ -1234,11 +1230,6 @@
     <rect x="291.5" y="286.0" width="7.9" height="17.0" fill="#3fb950"/>
     <rect x="299.9" y="286.0" width="7.9" height="17.0" fill="#3fb950"/>
     <rect x="308.3" y="286.0" width="7.9" height="17.0" fill="#3fb950"/>
-    <rect x="316.7" y="286.0" width="7.9" height="17.0" fill="#3fb950"/>
-    <rect x="325.1" y="286.0" width="7.9" height="17.0" fill="#3fb950"/>
-    <rect x="333.5" y="286.0" width="7.9" height="17.0" fill="#3fb950"/>
-    <rect x="341.9" y="286.0" width="7.9" height="17.0" fill="#3fb950"/>
-    <rect x="350.3" y="286.0" width="7.9" height="17.0" fill="#3fb950"/>
     <line x1="572.6" y1="286.0" x2="572.6" y2="302.8" stroke="#30363d" stroke-width="1.2"/>
     <line x1="581.0" y1="286.0" x2="581.0" y2="302.8" stroke="#30363d" stroke-width="1.2"/>
     <rect x="585.5" y="286.0" width="7.9" height="17.0" fill="#f85149"/>
@@ -1353,6 +1344,7 @@
     <rect x="501.5" y="302.8" width="7.9" height="17.0" fill="#39c5cf"/>
     <rect x="509.9" y="302.8" width="7.9" height="17.0" fill="#39c5cf"/>
     <rect x="518.3" y="302.8" width="7.9" height="17.0" fill="#39c5cf"/>
+    <rect x="526.7" y="302.8" width="7.9" height="17.0" fill="#39c5cf"/>
     <line x1="572.6" y1="302.8" x2="572.6" y2="319.6" stroke="#30363d" stroke-width="1.2"/>
     <line x1="581.0" y1="302.8" x2="581.0" y2="319.6" stroke="#30363d" stroke-width="1.2"/>
     <rect x="585.5" y="302.8" width="7.9" height="17.0" fill="#f85149"/>
@@ -1429,7 +1421,7 @@
     <rect x="182.3" y="319.6" width="7.9" height="17.0" fill="#39c5cf"/>
     <rect x="190.7" y="319.6" width="7.9" height="17.0" fill="#39c5cf"/>
     <text x="198.8" y="332.4" fill="#e6edf3" font-weight="bold">LSM-Res (256n)</text>
-    <text x="350.0" y="332.4" fill="#e6edf3" font-weight="bold">92.2%</text>
+    <text x="350.0" y="332.4" fill="#e6edf3" font-weight="bold">94.2%</text>
     <rect x="400.7" y="319.6" width="7.9" height="17.0" fill="#39c5cf"/>
     <rect x="409.1" y="319.6" width="7.9" height="17.0" fill="#39c5cf"/>
     <rect x="417.5" y="319.6" width="7.9" height="17.0" fill="#39c5cf"/>
@@ -1445,6 +1437,7 @@
     <rect x="501.5" y="319.6" width="7.9" height="17.0" fill="#39c5cf"/>
     <rect x="509.9" y="319.6" width="7.9" height="17.0" fill="#39c5cf"/>
     <rect x="518.3" y="319.6" width="7.9" height="17.0" fill="#39c5cf"/>
+    <rect x="526.7" y="319.6" width="7.9" height="17.0" fill="#39c5cf"/>
     <line x1="572.6" y1="319.6" x2="572.6" y2="336.4" stroke="#30363d" stroke-width="1.2"/>
     <line x1="581.0" y1="319.6" x2="581.0" y2="336.4" stroke="#30363d" stroke-width="1.2"/>
     <rect x="585.5" y="319.6" width="7.9" height="17.0" fill="#f85149"/>
@@ -1835,6 +1828,7 @@
     <line x1="18.2" y1="386.8" x2="18.2" y2="403.6" stroke="#30363d" stroke-width="1.2"/>
     <rect x="22.7" y="386.8" width="7.9" height="17.0" fill="#d29922"/>
     <rect x="31.1" y="386.8" width="7.9" height="17.0" fill="#d29922"/>
+    <rect x="39.5" y="386.8" width="7.9" height="17.0" fill="#d29922"/>
     <line x1="572.6" y1="386.8" x2="572.6" y2="403.6" stroke="#30363d" stroke-width="1.2"/>
     <line x1="581.0" y1="386.8" x2="581.0" y2="403.6" stroke="#30363d" stroke-width="1.2"/>
     <rect x="585.5" y="386.8" width="7.9" height="17.0" fill="#f85149"/>
@@ -1891,8 +1885,9 @@
     <line x1="18.2" y1="403.6" x2="18.2" y2="420.4" stroke="#30363d" stroke-width="1.2"/>
     <rect x="22.7" y="403.6" width="7.9" height="17.0" fill="#d29922"/>
     <rect x="31.1" y="403.6" width="7.9" height="17.0" fill="#d29922"/>
+    <rect x="39.5" y="403.6" width="7.9" height="17.0" fill="#d29922"/>
     <text x="198.8" y="416.4" fill="#e6edf3" font-weight="bold">HDC-VSA (2048D)</text>
-    <text x="350.0" y="416.4" fill="#e6edf3" font-weight="bold">3.2%</text>
+    <text x="350.0" y="416.4" fill="#e6edf3" font-weight="bold">4.9%</text>
     <line x1="572.6" y1="403.6" x2="572.6" y2="420.4" stroke="#30363d" stroke-width="1.2"/>
     <line x1="581.0" y1="403.6" x2="581.0" y2="420.4" stroke="#30363d" stroke-width="1.2"/>
     <rect x="585.5" y="403.6" width="7.9" height="17.0" fill="#f85149"/>
@@ -2026,7 +2021,7 @@
     <rect x="761.9" y="437.2" width="7.9" height="17.0" fill="#39c5cf"/>
     <rect x="770.3" y="437.2" width="7.9" height="17.0" fill="#39c5cf"/>
     <rect x="787.1" y="437.2" width="7.9" height="17.0" fill="#58a6ff"/>
-    <text x="795.2" y="450.0" fill="#e6edf3" font-weight="bold">61</text>
+    <text x="795.2" y="450.0" fill="#e6edf3" font-weight="bold">62</text>
     <rect x="812.3" y="437.2" width="7.9" height="17.0" fill="#58a6ff"/>
     <rect x="820.7" y="437.2" width="7.9" height="17.0" fill="#58a6ff"/>
     <rect x="837.5" y="437.2" width="7.9" height="17.0" fill="#58a6ff"/>
@@ -2244,47 +2239,47 @@
     <text x="820.4" y="517.2" fill="#58a6ff" font-weight="bold">Top Drivers</text>
     <line x1="1185.8" y1="504.4" x2="1185.8" y2="521.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="18.2" y1="521.2" x2="18.2" y2="538.0" stroke="#30363d" stroke-width="1.2"/>
-    <text x="22.4" y="534.0" fill="#8b949e">18:40:35</text>
+    <text x="22.4" y="534.0" fill="#8b949e">18:53:28</text>
     <text x="106.4" y="534.0" fill="#8b949e">#1745</text>
     <text x="173.6" y="534.0" fill="#e6edf3">10.20.1.11:57472</text>
     <text x="350.0" y="534.0" fill="#e6edf3">198.51.100.45:443</text>
-    <text x="526.4" y="534.0" fill="#f85149" font-weight="bold">0.997</text>
+    <text x="526.4" y="534.0" fill="#f85149" font-weight="bold">0.999</text>
     <text x="585.2" y="534.0" fill="#f85149" font-weight="bold">ADVERSARIAL_MIMICRY</text>
-    <text x="761.6" y="534.0" fill="#39c5cf">SLA·D</text>
-    <text x="820.4" y="534.0" fill="#8b949e">mean_iat_ms, log_duration_ms</text>
+    <text x="761.6" y="534.0" fill="#39c5cf">SLAHD</text>
+    <text x="820.4" y="534.0" fill="#8b949e">fwd_bwd_byte_ratio, log_byte_rate</text>
     <line x1="1185.8" y1="521.2" x2="1185.8" y2="538.0" stroke="#30363d" stroke-width="1.2"/>
     <line x1="18.2" y1="538.0" x2="18.2" y2="554.8" stroke="#30363d" stroke-width="1.2"/>
-    <text x="22.4" y="550.8" fill="#8b949e">18:40:35</text>
+    <text x="22.4" y="550.8" fill="#8b949e">18:53:28</text>
     <text x="106.4" y="550.8" fill="#8b949e">#1744</text>
     <text x="173.6" y="550.8" fill="#e6edf3">10.20.1.25:59881</text>
     <text x="350.0" y="550.8" fill="#e6edf3">198.51.100.83:443</text>
-    <text x="526.4" y="550.8" fill="#f85149" font-weight="bold">0.997</text>
+    <text x="526.4" y="550.8" fill="#f85149" font-weight="bold">0.999</text>
     <text x="585.2" y="550.8" fill="#f85149" font-weight="bold">ADVERSARIAL_MIMICRY</text>
     <text x="761.6" y="550.8" fill="#39c5cf">SLAHD</text>
-    <text x="820.4" y="550.8" fill="#8b949e">mean_iat_ms, min_iat_ms</text>
+    <text x="820.4" y="550.8" fill="#8b949e">min_iat_ms, fwd_bwd_byte_ratio</text>
     <line x1="1185.8" y1="538.0" x2="1185.8" y2="554.8" stroke="#30363d" stroke-width="1.2"/>
     <line x1="18.2" y1="554.8" x2="18.2" y2="571.6" stroke="#30363d" stroke-width="1.2"/>
-    <text x="22.4" y="567.6" fill="#8b949e">18:40:35</text>
+    <text x="22.4" y="567.6" fill="#8b949e">18:53:28</text>
     <text x="106.4" y="567.6" fill="#8b949e">#1743</text>
     <text x="173.6" y="567.6" fill="#e6edf3">10.20.1.22:54223</text>
     <text x="350.0" y="567.6" fill="#e6edf3">198.51.100.146:443</text>
-    <text x="526.4" y="567.6" fill="#f85149" font-weight="bold">0.996</text>
+    <text x="526.4" y="567.6" fill="#f85149" font-weight="bold">0.998</text>
     <text x="585.2" y="567.6" fill="#f85149" font-weight="bold">ADVERSARIAL_MIMICRY</text>
     <text x="761.6" y="567.6" fill="#39c5cf">·LAHD</text>
-    <text x="820.4" y="567.6" fill="#8b949e">mean_iat_ms, min_iat_ms</text>
+    <text x="820.4" y="567.6" fill="#8b949e">fwd_bwd_byte_ratio, min_iat_ms</text>
     <line x1="1185.8" y1="554.8" x2="1185.8" y2="571.6" stroke="#30363d" stroke-width="1.2"/>
     <line x1="18.2" y1="571.6" x2="18.2" y2="588.4" stroke="#30363d" stroke-width="1.2"/>
-    <text x="22.4" y="584.4" fill="#8b949e">18:40:35</text>
+    <text x="22.4" y="584.4" fill="#8b949e">18:53:28</text>
     <text x="106.4" y="584.4" fill="#8b949e">#1742</text>
     <text x="173.6" y="584.4" fill="#e6edf3">10.20.1.13:54042</text>
     <text x="350.0" y="584.4" fill="#e6edf3">198.51.100.119:443</text>
-    <text x="526.4" y="584.4" fill="#f85149" font-weight="bold">0.996</text>
+    <text x="526.4" y="584.4" fill="#f85149" font-weight="bold">0.999</text>
     <text x="585.2" y="584.4" fill="#f85149" font-weight="bold">ADVERSARIAL_MIMICRY</text>
-    <text x="761.6" y="584.4" fill="#39c5cf">SLA·D</text>
-    <text x="820.4" y="584.4" fill="#8b949e">mean_iat_ms, log_duration_ms</text>
+    <text x="761.6" y="584.4" fill="#39c5cf">SLAHD</text>
+    <text x="820.4" y="584.4" fill="#8b949e">fwd_bwd_byte_ratio, log_byte_rate</text>
     <line x1="1185.8" y1="571.6" x2="1185.8" y2="588.4" stroke="#30363d" stroke-width="1.2"/>
     <line x1="18.2" y1="588.4" x2="18.2" y2="605.2" stroke="#30363d" stroke-width="1.2"/>
-    <text x="22.4" y="601.2" fill="#8b949e">18:40:35</text>
+    <text x="22.4" y="601.2" fill="#8b949e">18:53:28</text>
     <text x="106.4" y="601.2" fill="#8b949e">#1741</text>
     <text x="173.6" y="601.2" fill="#e6edf3">198.51.100.36:55840</text>
     <text x="350.0" y="601.2" fill="#e6edf3">10.20.1.21:22</text>
@@ -2294,7 +2289,7 @@
     <text x="820.4" y="601.2" fill="#8b949e">rst_ratio, zero_win_ratio</text>
     <line x1="1185.8" y1="588.4" x2="1185.8" y2="605.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="18.2" y1="605.2" x2="18.2" y2="622.0" stroke="#30363d" stroke-width="1.2"/>
-    <text x="22.4" y="618.0" fill="#8b949e">18:40:35</text>
+    <text x="22.4" y="618.0" fill="#8b949e">18:53:28</text>
     <text x="106.4" y="618.0" fill="#8b949e">#1740</text>
     <text x="173.6" y="618.0" fill="#e6edf3">10.20.1.22:3389</text>
     <text x="350.0" y="618.0" fill="#e6edf3">198.51.100.53:49750</text>

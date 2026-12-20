@@ -111,6 +111,155 @@ struct SrcHostTracker {
     }
 };
 
+// ============================================================================
+// Elastic Sketch (Yang et al., ACM SIGCOMM 2018)
+//   Heavy Part: 256 elephant buckets with vote+/vote- ostracism (lambda = 8)
+//   Light Part: 4 x 512 Count-Min Sketch absorbing mice & demoted flows
+//   Fixed < 16 KiB footprint, O(1) per packet, immune to DDoS table exhaustion!
+// ============================================================================
+class ElasticSketch {
+    static constexpr size_t HEAVY_BUCKETS = 256;
+    static constexpr size_t CM_ROWS       = 4;
+    static constexpr size_t CM_COLS       = 512;
+    static constexpr uint32_t LAMBDA_OSTRACISM = 8;
+
+    struct HeavyBucket {
+        uint64_t key_sig  = 0;
+        uint32_t vote_pos = 0;
+        uint32_t vote_neg = 0;
+        uint8_t  flag     = 0; // 1 if ever ostracized -> query combines heavy + light
+    };
+
+    std::array<HeavyBucket, HEAVY_BUCKETS> heavy_{};
+    std::array<std::array<uint32_t, CM_COLS>, CM_ROWS> light_{};
+    uint64_t total_pkts_ = 0;
+    uint64_t heavy_pkts_ = 0;
+    uint64_t light_pkts_ = 0;
+    uint64_t ostracisms_ = 0;
+
+    static inline uint32_t cm_hash(uint64_t sig, size_t row) noexcept {
+        static constexpr uint64_t SEEDS[CM_ROWS] = {
+            0x9E3779B97F4A7C15ULL, 0xBF58476D1CE4E5B9ULL,
+            0x94D049BB133111EBULL, 0xD6E8FEB86659FD93ULL
+        };
+        uint64_t x = FlowKeyHash::mix64(sig ^ SEEDS[row]);
+        return static_cast<uint32_t>(x & (CM_COLS - 1));
+    }
+
+    void insert_light(uint64_t sig, uint32_t delta) noexcept {
+        if (delta == 0) return;
+        light_pkts_ += delta;
+        for (size_t r = 0; r < CM_ROWS; ++r) {
+            uint32_t& cell = light_[r][cm_hash(sig, r)];
+            uint64_t sum = static_cast<uint64_t>(cell) + delta;
+            cell = static_cast<uint32_t>(std::min<uint64_t>(sum, 0xFFFFFFFFULL));
+        }
+    }
+
+public:
+    void reset() noexcept {
+        heavy_.fill(HeavyBucket{});
+        for (auto& row : light_) row.fill(0);
+        total_pkts_ = heavy_pkts_ = light_pkts_ = ostracisms_ = 0;
+    }
+
+    void insert(uint64_t flow_sig) noexcept {
+        ++total_pkts_;
+        // Guarantee non-zero key signature so 0 unambiguously marks empty bucket
+        uint64_t sig = (flow_sig == 0) ? 1ULL : flow_sig;
+        size_t idx = static_cast<size_t>(FlowKeyHash::mix64(sig)) & (HEAVY_BUCKETS - 1);
+        HeavyBucket& b = heavy_[idx];
+
+        if (b.key_sig == 0) {
+            b.key_sig  = sig;
+            b.vote_pos = 1;
+            b.vote_neg = 0;
+            ++heavy_pkts_;
+            return;
+        }
+        if (b.key_sig == sig) {
+            if (b.vote_pos < 0xFFFFFFFFu) ++b.vote_pos;
+            ++heavy_pkts_;
+            return;
+        }
+        // Hash collision in Heavy Part -> increment negative vote
+        if (b.vote_neg < 0xFFFFFFFFu) ++b.vote_neg;
+        if (static_cast<uint64_t>(b.vote_neg) >= static_cast<uint64_t>(b.vote_pos) * LAMBDA_OSTRACISM) {
+            // Ostracize old heavy flow to Light Part and admit challenger
+            insert_light(b.key_sig, b.vote_pos);
+            b.key_sig  = sig;
+            b.vote_pos = 1;
+            b.vote_neg = 0;
+            b.flag     = 1;
+            ++ostracisms_;
+            ++heavy_pkts_;
+        } else {
+            insert_light(sig, 1);
+        }
+    }
+
+    uint32_t query(uint64_t flow_sig) const noexcept {
+        uint64_t sig = (flow_sig == 0) ? 1ULL : flow_sig;
+        size_t idx = static_cast<size_t>(FlowKeyHash::mix64(sig)) & (HEAVY_BUCKETS - 1);
+        const HeavyBucket& b = heavy_[idx];
+        uint32_t cm_est = 0xFFFFFFFFu;
+        for (size_t r = 0; r < CM_ROWS; ++r) {
+            cm_est = std::min(cm_est, light_[r][cm_hash(sig, r)]);
+        }
+        if (b.key_sig == sig) {
+            uint64_t sum = static_cast<uint64_t>(b.vote_pos) + (b.flag ? cm_est : 0ULL);
+            return static_cast<uint32_t>(std::min<uint64_t>(sum, 0xFFFFFFFFULL));
+        }
+        return cm_est;
+    }
+
+    ElasticSketchStats stats() const noexcept {
+        ElasticSketchStats st;
+        st.total_pkts = total_pkts_;
+        st.heavy_pkts = heavy_pkts_;
+        st.light_pkts = light_pkts_;
+        st.ostracisms = ostracisms_;
+        for (const auto& b : heavy_) {
+            if (b.key_sig != 0 && b.vote_pos > 0) {
+                ++st.active_elephants;
+                if (b.vote_pos > st.top_elephant_pkts) st.top_elephant_pkts = b.vote_pos;
+            }
+        }
+        return st;
+    }
+};
+
+// Kitsune AfterImage (Mirsky et al., NDSS 2018): 3-horizon damped incremental statistics
+struct AfterImageStats {
+    static constexpr double LAMBDAS[3] = {10.0, 1.0, 0.1}; // 100ms, 1s, 10s decay horizons
+    std::array<double, 3> w{};
+    std::array<double, 3> ls{};
+    double last_ts = 0.0;
+    bool   init    = false;
+
+    void update(double ts_sec, double val) noexcept {
+        if (!init) {
+            init = true;
+            last_ts = ts_sec;
+            for (int i = 0; i < 3; ++i) { w[i] = 1.0; ls[i] = val; }
+            return;
+        }
+        double dt = std::clamp(ts_sec - last_ts, 0.0, 60.0);
+        if (ts_sec > last_ts) last_ts = ts_sec;
+        for (int i = 0; i < 3; ++i) {
+            double decay = std::exp2(-LAMBDAS[i] * dt);
+            w[i]  = w[i] * decay + 1.0;
+            ls[i] = ls[i] * decay + val;
+        }
+    }
+
+    // Ratio of short-horizon (100ms) damped packet intensity vs 10s horizon (detects micro-bursts)
+    float burst_ratio() const noexcept {
+        if (!init || w[2] < 1e-6) return 1.0f;
+        return static_cast<float>(std::clamp((w[0] / w[2]) * 10.0, 0.0, 20.0));
+    }
+};
+
 struct ActiveFlow {
     uint64_t flow_id = 0;
     FlowKey  key;
@@ -136,6 +285,12 @@ struct ActiveFlow {
     uint32_t iat_count = 0;
     double   sum_iat = 0.0, sum_iat2 = 0.0;
     double   min_iat = 1e9, max_iat = 0.0;
+
+    // Whisper (CCS'21) + ETA (KDD'17) SPLT packet-length ring & Kitsune AfterImage damped stats
+    static constexpr size_t MAX_SPLT = 32;
+    std::array<float, MAX_SPLT> pkt_lens{};
+    uint32_t pkt_len_count = 0;
+    AfterImageStats afterimage;
 
     // TCP flag & packet-size counters
     uint32_t syn_cnt = 0, ack_cnt = 0, rst_cnt = 0, fin_cnt = 0, psh_cnt = 0, urg_cnt = 0;
@@ -194,6 +349,7 @@ class FlowEngine {
     std::unordered_map<IpKey, SrcHostTracker, IpKeyHash> hosts_;
     std::unordered_map<uint32_t, uint32_t> ja3_freq_;
     uint64_t total_ja3_seen_ = 0;
+    ElasticSketch elastic_sketch_;
 
     // Normalize bidirectional 5-tuple so forward & reverse packets share one flow
     static FlowKey canonical_key(const ParsedPacket& p, bool& is_forward) {
@@ -267,6 +423,35 @@ class FlowEngine {
         return std::max(regularity, max_ac * (mean >= 0.10 ? 0.85f : 0.25f));
     }
 
+    // Whisper (Fu et al., ACM CCS 2021): 16-point real DFT high-frequency spectral concentration
+    // Captures stealthy periodic/oscillatory packet-size & IAT patterns resistant to padding/jitter.
+    static float compute_whisper_dft_hf(const ActiveFlow& f) {
+        const uint32_t n = std::min<uint32_t>(16u, f.pkt_len_count);
+        if (n < 6) return 0.0f;
+        double mean = 0.0;
+        for (uint32_t i = 0; i < n; ++i) mean += f.pkt_lens[i];
+        mean /= static_cast<double>(n);
+
+        double total_power = 0.0;
+        double hf_power    = 0.0;
+        const uint32_t half = n / 2;
+        const double two_pi_over_n = 6.283185307179586 / static_cast<double>(n);
+        for (uint32_t k = 1; k <= half; ++k) {
+            double re = 0.0, im = 0.0;
+            for (uint32_t t = 0; t < n; ++t) {
+                double x = static_cast<double>(f.pkt_lens[t]) - mean;
+                double ang = two_pi_over_n * static_cast<double>(k * t);
+                re += x * std::cos(ang);
+                im -= x * std::sin(ang);
+            }
+            double p = re * re + im * im;
+            total_power += p;
+            if (k >= std::max<uint32_t>(2u, half / 2)) hf_power += p;
+        }
+        if (total_power <= 1e-6) return 0.0f;
+        return static_cast<float>(std::clamp(hf_power / total_power, 0.0, 1.0));
+    }
+
 public:
     explicit FlowEngine(size_t max_flows = 65536, size_t max_hosts = 16384, uint64_t hash_seed = 0)
         : max_flows_(max_flows), max_hosts_(max_hosts),
@@ -280,6 +465,7 @@ public:
         ja3_freq_.clear();
         total_ja3_seen_ = 0;
         evicted_flows_ = 0;
+        elastic_sketch_.reset();
     }
 
     // Flush active flow & host micro-batch state while retaining the rolling JA3 population prior
@@ -298,6 +484,8 @@ public:
 
     size_t active_flow_count() const { return flows_.size(); }
     uint64_t evicted_flow_count() const { return evicted_flows_; }
+    ElasticSketchStats sketch_stats() const { return elastic_sketch_.stats(); }
+    const ElasticSketch& elastic_sketch() const { return elastic_sketch_; }
 
     // Ingest one parsed packet; optionally returns an evicted completed flow record
     bool ingest(const ParsedPacket& p, AttackClass gt_label = AttackClass::Benign,
@@ -314,6 +502,7 @@ public:
 
         bool is_fwd = true;
         FlowKey fk = canonical_key(p, is_fwd);
+        elastic_sketch_.insert(static_cast<uint64_t>(flow_hasher_(fk)));
 
         auto it = flows_.find(fk);
         if (it == flows_.end()) {
@@ -372,6 +561,9 @@ public:
         f.sum_len2 += plen * plen;
         f.min_len   = std::min(f.min_len, p.wire_len);
         f.max_len   = std::max(f.max_len, p.wire_len);
+        f.pkt_lens[f.pkt_len_count % ActiveFlow::MAX_SPLT] = static_cast<float>(plen);
+        ++f.pkt_len_count;
+        f.afterimage.update(p.timestamp_sec, plen);
 
         f.sum_ttl  += p.ttl;
         f.sum_ttl2 += static_cast<double>(p.ttl) * p.ttl;
@@ -630,6 +822,8 @@ public:
                 rec.temporal[t][3] *= 0.15f;
             }
         }
+        rec.whisper_hf_energy      = compute_whisper_dft_hf(f);
+        rec.afterimage_burst_ratio = f.afterimage.burst_ratio();
         return rec;
     }
 

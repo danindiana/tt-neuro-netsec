@@ -87,9 +87,9 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
     let right = Layout::default()
         .direction(Direction::Vertical)
         .constraints([
-            Constraint::Length(9),  // Flow Metadata
-            Constraint::Length(12), // 5-Expert Probability Breakdown
-            Constraint::Min(5),     // Top-3 Feature Provenance
+            Constraint::Length(10), // Flow Metadata + TRANSCENDENT Conformal ICE
+            Constraint::Length(11), // 5-Expert Probability Breakdown
+            Constraint::Min(6),     // DeepAID Counterfactual Top-3 Feature Provenance
         ])
         .split(cols[1]);
 
@@ -117,6 +117,17 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
             Line::from(vec![
                 Span::styled("Votes   : ", Style::default().fg(th.muted)),
                 Span::styled(format!("[{}] (S/L/A/H/D)", v.vote_mask), Style::default().fg(th.accent)),
+            ]),
+            Line::from(vec![
+                Span::styled("ICE p/c : ", Style::default().fg(th.muted)),
+                Span::styled(
+                    format!("p={:.3} c={:.2} ", v.conformal_p_val, v.conformal_conf),
+                    Style::default().fg(if v.drift_uncertain { th.warn } else { th.primary }).add_modifier(Modifier::BOLD),
+                ),
+                Span::styled(
+                    if v.drift_uncertain { "[DRIFT?]" } else if v.fast_path_screened { "[FAST-OK]" } else { "[CONF]" },
+                    Style::default().fg(if v.drift_uncertain { th.warn } else { th.ok }).add_modifier(Modifier::BOLD),
+                ),
             ]),
             Line::from(vec![
                 Span::styled("Time    : ", Style::default().fg(th.muted)),
@@ -163,28 +174,36 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
             frame.render_widget(g, grows[i]);
         }
 
+        let fmt_delta = |d: f32| -> String {
+            if d >= 0.0 { format!("+{d:.1}σ") } else { format!("{d:.1}σ") }
+        };
         let drv = Paragraph::new(vec![
             Line::from(vec![
                 Span::styled(" 1. ", Style::default().fg(th.crit).add_modifier(Modifier::BOLD)),
                 Span::styled(&v.top_features[0], Style::default().fg(th.fg).add_modifier(Modifier::BOLD)),
+                Span::styled(format!(" ({})", fmt_delta(v.top_feature_deltas[0])), Style::default().fg(th.crit)),
             ]),
             Line::from(vec![
                 Span::styled(" 2. ", Style::default().fg(th.warn).add_modifier(Modifier::BOLD)),
                 Span::styled(&v.top_features[1], Style::default().fg(th.fg)),
+                Span::styled(format!(" ({})", fmt_delta(v.top_feature_deltas[1])), Style::default().fg(th.warn)),
             ]),
             Line::from(vec![
                 Span::styled(" 3. ", Style::default().fg(th.secondary).add_modifier(Modifier::BOLD)),
                 Span::styled(&v.top_features[2], Style::default().fg(th.muted)),
+                Span::styled(format!(" ({})", fmt_delta(v.top_feature_deltas[2])), Style::default().fg(th.secondary)),
             ]),
-            Line::from(""),
-            Line::from(Span::styled(" Press [e] to export -> JSONL", Style::default().fg(th.muted))),
+            Line::from(Span::styled(
+                format!(" Counterfactual vs benign ref#{}  |  [e] JSONL", v.deepaid_ref_proto),
+                Style::default().fg(th.muted),
+            )),
         ])
         .block(
             Block::default()
                 .borders(Borders::ALL)
                 .border_style(Style::default().fg(th.border))
                 .style(Style::default().bg(th.panel_bg))
-                .title(Span::styled(" Top-3 Feature Attribution ", Style::default().fg(th.secondary).add_modifier(Modifier::BOLD))),
+                .title(Span::styled(" DeepAID Counterfactual Drivers ", Style::default().fg(th.secondary).add_modifier(Modifier::BOLD))),
         );
         frame.render_widget(drv, right[2]);
     } else {

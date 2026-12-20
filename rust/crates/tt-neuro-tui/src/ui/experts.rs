@@ -34,8 +34,8 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
         (r1[0], 0, "E1: Multi-Timescale SNN-LIF", "beta={0.50,0.80,0.95} | 64->128->64", th.ok),
         (r1[1], 1, "E2: Spiking LSM Reservoir", "256n Dale's Law | rho=0.88 | Ridge", th.secondary),
         (r1[2], 2, "E3: Denoising Neuro-AE", "64->128->32->128->64 | SiLU HiFi4", th.accent),
-        (r2[0], 3, "E4: 2048-D HDC / VSA", "Bipolar Sign + 16 K-Means Prototypes", th.warn),
-        (r2[1], 4, "E5: Protocol / Spectral DPI", "IAT Periodicity, Scan Sketch, L7 DPI", th.primary),
+        (r2[0], 3, "E4: 2048-D HDC / VSA", "OnlineHD Bipolar + 16 DeepAID Refs", th.warn),
+        (r2[1], 4, "E5: Protocol / Spectral DPI", "Whisper DFT, Kitsune AfterImage, L7 DPI", th.primary),
     ];
 
     for (rect, idx, name, spec, col) in cards {
@@ -125,6 +125,12 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
     frame.render_widget(ktbl, bot[0]);
 
     let tot_a = app.total_alerts.max(1) as f64;
+    let sk = app.sketch_stats;
+    let heavy_pct = if sk.total_pkts > 0 {
+        100.0 * (sk.heavy_pkts as f64) / (sk.total_pkts as f64)
+    } else {
+        0.0
+    };
     let cons_lines = vec![
         Line::from(vec![
             Span::styled(" 5/5 Unanimous   : ", Style::default().fg(th.muted)),
@@ -147,7 +153,23 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
                 Style::default().fg(th.secondary).add_modifier(Modifier::BOLD),
             ),
         ]),
-        Line::from(""),
+        Line::from(vec![
+            Span::styled(" Conformal Drift : ", Style::default().fg(th.muted)),
+            Span::styled(
+                format!("{} uncertain | {} fast-OK", app.total_drift_uncertain, app.total_fast_path_screened),
+                Style::default().fg(if app.total_drift_uncertain > 0 { th.warn } else { th.ok }).add_modifier(Modifier::BOLD),
+            ),
+        ]),
+        Line::from(vec![
+            Span::styled(" Elastic Sketch  : ", Style::default().fg(th.muted)),
+            Span::styled(
+                format!(
+                    "{} eleph ({:.0}% hvy, top {}p) | {} evict",
+                    sk.active_elephants, heavy_pct, sk.top_elephant_pkts, sk.ostracisms
+                ),
+                Style::default().fg(th.primary).add_modifier(Modifier::BOLD),
+            ),
+        ]),
         Line::from(vec![
             Span::styled(" CUSUM Guard     : ", Style::default().fg(th.muted)),
             Span::styled(
@@ -158,10 +180,6 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
         Line::from(vec![
             Span::styled(" Active Theta    : ", Style::default().fg(th.muted)),
             Span::styled(format!("{:.4}", app.homeostasis_theta), Style::default().fg(th.primary).add_modifier(Modifier::BOLD)),
-        ]),
-        Line::from(vec![
-            Span::styled(" Backend         : ", Style::default().fg(th.muted)),
-            Span::styled(&app.backend_desc, Style::default().fg(th.fg)),
         ]),
     ];
     let cons = Paragraph::new(cons_lines)

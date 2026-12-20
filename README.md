@@ -152,7 +152,8 @@ tt-neuro-tui --export-svg screenshots/
 | **Unsupervised Detection Quality** | **`AUROC = 1.0000`**, **`Recall = 100.0%`**, **`F1 = 0.9988`** | Trained **strictly on benign flows**; `FPR = 0.17%–0.83%` |
 | **10-Class Attack Family Attribution** | **`100.0%` (`400 / 400`)** | Exact classification across all 10 cyber-attack families |
 | **Silicon vs CPU Numerical Parity** | **`PCC = 0.99947`**, **`99.93%` agreement** | HiFi4 Tensix matmuls + 4 custom BF16 L1 kernels vs FP32 golden |
-| **Hard Adversarial Red-Team Suite** | **`8 / 8 PASS`** (`100%` IPv6+VLAN, `0.0%` OOD Burst FPR) | Jittered C2, Type-A DNS, 16-bot scan, 443 bypass, IPv6 SYN6/ICMPv6 |
+| **Hard Adversarial Red-Team Suite** | **`10 / 10 PASS`** (`100%` NDSS'21 pad+jitter, `0.0%` OOD FPR) | Jittered C2, Type-A DNS, 16-bot scan, 443 bypass, IPv6+VLAN, NDSS'21 traffic-space evasion, ICE Conformal + Elastic Sketch |
+| **Research-Distilled Upgrades (v1.4)** | **10 Landmark Papers Integrated** ([Synthesis](docs/LITERATURE_SYNTHESIS_10_PAPERS.md)) | TRANSCENDENT ICE conformal p-values, DeepAID benign-ref counterfactuals (`±σ`), OnlineHD sharpening, Whisper DFT, Kitsune AfterImage, HorusEye fast-path, Elastic Sketch |
 | **Compiled Hot-Path DPI Speed** | **`3.20 M pkts/s`** (Rust fuzz) / **`421 kPkts/s`** (C++20 flow ingest) | `#![forbid(unsafe_code)]` Rust crate + ASan/UBSan clean C++20 |
 | **Hardware Stability** | **`0` PCIe AER errors**, `DEVICES_FREE` verified | `flock()` single-process UMD guard + clean RAII `CloseDevices` |
 | **Intel X540-T2 Wire-to-Silicon** | **`16,404 / 16,404` (`100%`)** @ `942.7 Mbps` peak, **`0` drops** | `TPACKET_V3` + 16q RSS -> Dual Grayskull (`FPR=0.17%`, `100%` Family-ID, **`+0.34%`** shared-switch delta) |

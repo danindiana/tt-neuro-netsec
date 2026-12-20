@@ -55,9 +55,15 @@ inline std::string verdict_to_jsonl(const FlowVerdict& v) {
         << ",\"ae\":" << v.experts.p_ae
         << ",\"hdc\":" << v.experts.p_hdc
         << ",\"dpi\":" << v.experts.p_dpi << "}"
+        << ",\"conformal_p\":" << v.conformal_p_val
+        << ",\"conformal_conf\":" << v.conformal_conf
+        << ",\"drift_uncertain\":" << (v.drift_uncertain ? "true" : "false")
+        << ",\"deepaid_ref_proto\":" << static_cast<int>(v.deepaid_ref_proto)
         << ",\"top_features\":[\"" << feature_name(v.top_feature_idx[0])
         << "\",\"" << feature_name(v.top_feature_idx[1])
-        << "\",\"" << feature_name(v.top_feature_idx[2]) << "\"]}";
+        << "\",\"" << feature_name(v.top_feature_idx[2]) << "\"]"
+        << ",\"top_feature_delta\":[" << std::setprecision(2) << v.top_feature_delta[0]
+        << "," << v.top_feature_delta[1] << "," << v.top_feature_delta[2] << "]}";
     return oss.str();
 }
 

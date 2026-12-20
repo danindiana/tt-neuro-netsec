@@ -104,10 +104,15 @@ int main() {
         auto v2 = eng2.evaluate_batch_cpu(te_flows);
 
         double max_diff = 0.0;
+        double max_p_diff = 0.0;
+        double max_delta_diff = 0.0;
         for (size_t i = 0; i < v1.size(); ++i) {
             max_diff = std::max<double>(max_diff, std::abs(v1[i].anomaly_prob - v2[i].anomaly_prob));
+            max_p_diff = std::max<double>(max_p_diff, std::abs(v1[i].conformal_p_val - v2[i].conformal_p_val));
+            max_delta_diff = std::max<double>(max_delta_diff, std::abs(v1[i].top_feature_delta[0] - v2[i].top_feature_delta[0]));
         }
-        CHECK(max_diff < 1e-6, "Binary .ttneuro save/load bit-exact inference parity");
+        CHECK(max_diff < 1e-6 && max_p_diff < 1e-6 && max_delta_diff < 1e-6,
+              "Binary .ttneuro v3 save/load bit-exact inference + ICE + DeepAID parity");
         CHECK(m1.auroc >= 0.95, "Unsupervised 5-expert ensemble AUROC >= 0.95");
         CHECK(m1.f1 >= 0.88,    "Unsupervised 5-expert ensemble F1 >= 0.88");
         CHECK(m1.fpr <= 0.06,   "Unsupervised 5-expert ensemble FPR <= 6%");
@@ -142,6 +147,35 @@ int main() {
         for (size_t i = 0; i < vf.size(); ++i) { a.push_back(vf[i].anomaly_prob); b.push_back(vb[i].anomaly_prob); }
         double pcc = compute_pcc(a, b);
         CHECK(pcc >= 0.995, "BF16 quantization parity PCC >= 0.995 vs FP32");
+    }
+
+    // 6. Research Primitives Adversarial Edge-Case & Bounds Suite
+    {
+        // 6a. ElasticSketch: sig=0, heavy-vs-mice isolation, ostracism, reset()
+        ElasticSketch sk;
+        sk.insert(0);
+        CHECK(sk.query(0) >= 1, "ElasticSketch handles zero flow signature safely");
+        for (uint64_t m = 1; m <= 800; ++m) {
+            for (int k = 0; k < 4; ++k) sk.insert(10000 + m);
+        }
+        for (int k = 0; k < 500; ++k) sk.insert(0xDEADBEEFULL);
+        auto est = sk.query(0xDEADBEEFULL);
+        auto st  = sk.stats();
+        CHECK(est >= 490 && est <= 520 && st.total_pkts == 3701 && st.active_elephants > 0,
+              "ElasticSketch isolates 500-pkt elephant amid 800 mice flows");
+        sk.reset();
+        CHECK(sk.stats().total_pkts == 0 && sk.stats().active_elephants == 0,
+              "ElasticSketch reset clears heavy & light tables cleanly");
+
+        // 6b. Kitsune AfterImage: backwards timestamps, huge dt, zero NaN/Inf
+        AfterImageStats ai;
+        ai.update(100.0, 64.0);
+        ai.update(50.0, 1200.0);    // backwards timestamp!
+        ai.update(1e9, 1500.0);     // huge time jump!
+        ai.update(1e9 + 0.01, 64.0);
+        float br = ai.burst_ratio();
+        CHECK(std::isfinite(br) && br >= 0.0f && br <= 20.0f,
+              "AfterImage damped stats immune to backwards/huge timestamps");
     }
 
     std::cout << "\n=== Summary: " << g_pass << " PASSED, " << g_fail << " FAILED ===\n";

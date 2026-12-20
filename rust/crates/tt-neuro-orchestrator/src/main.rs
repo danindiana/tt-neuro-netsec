@@ -36,6 +36,13 @@ struct TtNeuroVerdictC {
     p_hdc: f32,
     p_dpi: f32,
     top_feat_idx: [u32; 3],
+    top_feat_delta: [f32; 3],
+    conformal_p_val: f32,
+    conformal_conf: f32,
+    drift_uncertain: u8,
+    deepaid_ref_proto: u8,
+    fast_path_screened: u8,
+    _pad0: u8,
 }
 
 #[repr(C)]

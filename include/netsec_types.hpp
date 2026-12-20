@@ -24,7 +24,7 @@ constexpr uint32_t AE_LATENT      = 32;   // 1 tile
 constexpr uint32_t HDC_DIM        = 2048; // 64 tiles (exact multiple of 512 for 8-bank DRAM!)
 constexpr uint32_t HDC_MAX_PROTOS = 32;   // 1 tile wide
 
-constexpr const char* TT_NEURO_VERSION = "1.3.0";
+constexpr const char* TT_NEURO_VERSION = "1.4.0";
 
 enum class AttackClass : uint8_t {
     Benign            = 0,
@@ -110,8 +110,21 @@ struct FlowFeatureRecord {
     // 8-step temporal window for SNN-LIF and LSM-Reservoir
     std::array<std::array<float, FEATURE_DIM>, TEMPORAL_STEPS> temporal{};
 
+    // Research-derived streaming descriptors (Whisper CCS'21 DFT & Kitsune NDSS'18 AfterImage)
+    float whisper_hf_energy      = 0.0f; // 16-pt DFT high-frequency spectral concentration [0, 1]
+    float afterimage_burst_ratio = 1.0f; // Damped 100ms / 10s incremental packet-rate burst ratio
+
     // Ground truth label (for training / evaluation benchmarks)
     AttackClass ground_truth = AttackClass::Benign;
+};
+
+struct ElasticSketchStats {
+    uint64_t total_pkts        = 0;
+    uint64_t heavy_pkts        = 0;
+    uint64_t light_pkts        = 0;
+    uint64_t ostracisms        = 0;
+    uint32_t active_elephants  = 0;
+    uint32_t top_elephant_pkts = 0;
 };
 
 struct ExpertScores {
@@ -141,6 +154,12 @@ struct FlowVerdict {
     ExpertScores experts;
     std::array<uint32_t, 3> top_feature_idx{0, 0, 0};
     std::array<float, 3>    top_feature_val{0.0f, 0.0f, 0.0f};
+    std::array<float, 3>    top_feature_delta{0.0f, 0.0f, 0.0f}; // DeepAID CCS'21 signed sigma delta vs benign ref
+    uint8_t                 deepaid_ref_proto  = 0;              // Nearest benign reference prototype [0..15]
+    float                   conformal_p_val    = 1.0f;           // TRANSCENDENT S&P'22 ICE credibility p-value
+    float                   conformal_conf     = 1.0f;           // TRANSCENDENT ICE confidence [0, 1]
+    bool                    drift_uncertain    = false;          // TRANSCENDENT drift/boundary rejection flag
+    bool                    fast_path_screened = false;          // HorusEye USENIX'23 Stage-1 fast-path offload
     std::string explanation;
 };
 

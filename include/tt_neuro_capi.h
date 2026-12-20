@@ -27,7 +27,23 @@ typedef struct {
     float    p_hdc;
     float    p_dpi;
     uint32_t top_feat_idx[3];
+    float    top_feat_delta[3];
+    float    conformal_p_val;
+    float    conformal_conf;
+    uint8_t  drift_uncertain;
+    uint8_t  deepaid_ref_proto;
+    uint8_t  fast_path_screened;
+    uint8_t  _pad0;
 } tt_neuro_verdict_c;
+
+typedef struct {
+    uint64_t total_pkts;
+    uint64_t heavy_pkts;
+    uint64_t light_pkts;
+    uint64_t ostracisms;
+    uint32_t active_elephants;
+    uint32_t top_elephant_pkts;
+} tt_neuro_sketch_stats_c;
 
 typedef struct {
     int32_t  dev_id;
@@ -56,8 +72,9 @@ uint64_t tt_neuro_ingest_demo_wave(tt_neuro_ctx_t* ctx, uint32_t benign_flows, u
 uint64_t tt_neuro_ingest_benign_burst(tt_neuro_ctx_t* ctx, uint32_t burst_flows, uint64_t seed);
 size_t tt_neuro_flush_and_evaluate(tt_neuro_ctx_t* ctx, tt_neuro_verdict_c* out_buf, size_t max_out);
 
-/* Live state queries & interactive controls (CUSUM homeostasis, threshold, live calibration) */
+/* Live state queries & interactive controls (CUSUM homeostasis, threshold, live calibration, Elastic Sketch) */
 int tt_neuro_get_homeostasis(tt_neuro_ctx_t* ctx, float* theta_out, int* frozen_out);
+int tt_neuro_get_sketch_stats(tt_neuro_ctx_t* ctx, tt_neuro_sketch_stats_c* out);
 int tt_neuro_set_threshold(tt_neuro_ctx_t* ctx, float theta);
 int tt_neuro_calibrate_live(tt_neuro_ctx_t* ctx, const char* iface, double duration_sec,
                             uint32_t workers, const char* save_path,

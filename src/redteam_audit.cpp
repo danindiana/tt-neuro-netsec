@@ -330,5 +330,81 @@ int main() {
                   << det << "/" << v.size() << " (" << (100.0 * det / v.size()) << "%)\n";
     }
 
+    // ------------------------------------------------------------------------
+    // Probe 9: Han et al. (NDSS 2021) Functional Traffic-Space Evasion Attack
+    //          Random packet padding (+40..220B) + +/-25% IAT jitter on C2 & Exfil
+    // ------------------------------------------------------------------------
+    {
+        std::vector<WirePacket> pkts;
+        double t = 1797726000.0;
+        for (int f = 0; f < 40; ++f) {
+            std::array<uint8_t, 4> cli = {10, 20, 6, static_cast<uint8_t>(10 + f)};
+            std::array<uint8_t, 4> c2  = {203, 0, 113, static_cast<uint8_t>(50 + (f % 30))};
+            uint16_t sp = static_cast<uint16_t>(54000 + f);
+            pkts.push_back({t, AttackClass::C2Beaconing, mk_tcp(cli, c2, sp, 443, 0x02, 64240, {})});
+            pkts.push_back({t + 0.01, AttackClass::C2Beaconing, mk_tcp(c2, cli, 443, sp, 0x12, 65160, {})});
+            pkts.push_back({t + 0.02, AttackClass::C2Beaconing, mk_tcp(cli, c2, sp, 443, 0x10, 64240, {})});
+            // Mutate payload lengths (+40..220B random padding) & +/-25% IAT jitter!
+            for (int k = 0; k < 18; ++k) {
+                double base_iat = 0.85;
+                double jit = ((static_cast<int>(rng() % 500) - 250) / 1000.0) * base_iat; // +/-25%
+                t += std::max(0.05, base_iat + jit);
+                size_t pad_up = 110 + (rng() % 180);
+                size_t pad_dn = 90 + (rng() % 160);
+                pkts.push_back({t, AttackClass::C2Beaconing, mk_tcp(cli, c2, sp, 443, 0x18, 64240, rbytes(pad_up))});
+                pkts.push_back({t + 0.015, AttackClass::C2Beaconing, mk_tcp(c2, cli, 443, sp, 0x18, 65160, rbytes(pad_dn))});
+            }
+            t += 0.2;
+        }
+        auto flows = SyntheticTrafficGenerator::packets_to_flows(pkts);
+        auto v = eng.evaluate_batch_cpu(flows);
+        uint32_t det = 0;
+        for (const auto& x : v) if (x.is_anomaly) ++det;
+        std::cout << "[Probe 9] NDSS'21 Traffic-Space Pad(+40..220B)+Jitter(+/-25%):     Detect="
+                  << det << "/" << v.size() << " (" << (100.0 * det / v.size()) << "%)\n";
+    }
+
+    // ------------------------------------------------------------------------
+    // Probe 10: TRANSCENDENT Conformal ICE Calibration + DeepAID Counterfactuals
+    //           + Elastic Sketch Volumetric Elephant/Mice Flood Isolation
+    // ------------------------------------------------------------------------
+    {
+        SyntheticTrafficGenerator g_te(2026);
+        auto mixed = SyntheticTrafficGenerator::packets_to_flows(g_te.generate_dataset(200, 15, true));
+        auto mv = eng.evaluate_batch_cpu(mixed);
+        std::vector<float> p_ben, p_atk;
+        uint32_t valid_deepaid = 0;
+        for (const auto& x : mv) {
+            if (x.ground_truth == AttackClass::Benign) p_ben.push_back(x.conformal_p_val);
+            else p_atk.push_back(x.conformal_p_val);
+            if (std::isfinite(x.top_feature_delta[0]) && std::abs(x.top_feature_delta[0]) > 0.01f &&
+                x.deepaid_ref_proto < 16) {
+                ++valid_deepaid;
+            }
+        }
+        std::sort(p_ben.begin(), p_ben.end());
+        std::sort(p_atk.begin(), p_atk.end());
+        float med_ben = p_ben.empty() ? 0.0f : p_ben[p_ben.size() / 2];
+        float med_atk = p_atk.empty() ? 1.0f : p_atk[p_atk.size() / 2];
+
+        // Stress-test Elastic Sketch with 4 heavy elephants (2,000 pkts each) + 1,000 spoofed mice (10 pkts each)
+        ElasticSketch sk;
+        for (uint64_t m = 1; m <= 1000; ++m) {
+            for (int c = 0; c < 10; ++c) sk.insert(0xABC00000ULL + m);
+        }
+        for (uint64_t e = 1; e <= 4; ++e) {
+            for (int c = 0; c < 2000; ++c) sk.insert(0xE1E00000ULL + e);
+        }
+        uint32_t min_el = 0xFFFFFFFFu;
+        for (uint64_t e = 1; e <= 4; ++e) min_el = std::min(min_el, sk.query(0xE1E00000ULL + e));
+        auto sks = sk.stats();
+
+        std::cout << "[Probe 10] ICE Conformal + DeepAID + ElasticSketch Flood Stress:   "
+                  << "med_p(ben)=" << std::setprecision(3) << med_ben
+                  << " med_p(atk)=" << med_atk
+                  << " DeepAID=" << valid_deepaid << "/" << mv.size()
+                  << " ElephantMin=" << min_el << "/2000 (evict=" << sks.ostracisms << ")\n";
+    }
+
     return 0;
 }

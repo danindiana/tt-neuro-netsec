@@ -3,7 +3,7 @@
   <circle cx="20" cy="17" r="5.5" fill="#ff5f56"/>
   <circle cx="38" cy="17" r="5.5" fill="#ffbd2e"/>
   <circle cx="56" cy="17" r="5.5" fill="#27c93f"/>
-  <text x="602.0" y="21" fill="#8b949e" font-family="'DejaVu Sans Mono','Liberation Mono',monospace" font-size="12" text-anchor="middle">tt-neuro-tui v1.3.0 — 6:Live Audit &amp; Keys [Nord]</text>
+  <text x="602.0" y="21" fill="#8b949e" font-family="'DejaVu Sans Mono','Liberation Mono',monospace" font-size="12" text-anchor="middle">tt-neuro-tui v1.4.0 — 6:Live Audit &amp; Keys [Nord]</text>
   <g>
     <rect x="14.0" y="34.0" width="1176.3" height="17.1" fill="#2e3440"/>
     <rect x="14.0" y="50.8" width="579.9" height="17.1" fill="#2e3440"/>
@@ -51,7 +51,7 @@
   <g font-family="'DejaVu Sans Mono','Liberation Mono','Courier New',monospace" font-size="13.2" xml:space="preserve">
     <path d="M 22.4 42.4 L 18.2 42.4 L 18.2 50.8" fill="none" stroke="#88c0d0" stroke-width="1.2"/>
     <text x="30.8" y="46.8" fill="#88c0d0" font-weight="bold">tt-neuro-netsec</text>
-    <text x="165.2" y="46.8" fill="#8c98ae">v1.3.0</text>
+    <text x="165.2" y="46.8" fill="#8c98ae">v1.4.0</text>
     <text x="224.0" y="46.8" fill="#a3be8c" font-weight="bold">[DUAL 196c]</text>
     <line x1="324.8" y1="42.4" x2="333.2" y2="42.4" stroke="#88c0d0" stroke-width="1.2"/>
     <line x1="333.2" y1="42.4" x2="341.6" y2="42.4" stroke="#88c0d0" stroke-width="1.2"/>
@@ -369,7 +369,7 @@
     <line x1="18.2" y1="101.2" x2="18.2" y2="118.0" stroke="#4c566a" stroke-width="1.2"/>
     <text x="22.4" y="114.0" fill="#88c0d0" font-weight="bold">Adversarial Probe</text>
     <text x="341.6" y="114.0" fill="#88c0d0" font-weight="bold">Before</text>
-    <text x="434.0" y="114.0" fill="#88c0d0" font-weight="bold">After (v1.2)</text>
+    <text x="434.0" y="114.0" fill="#88c0d0" font-weight="bold">After (v1.4)</text>
     <text x="602.0" y="114.0" fill="#88c0d0" font-weight="bold">Status</text>
     <line x1="656.6" y1="101.2" x2="656.6" y2="118.0" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="665.0" y1="101.2" x2="665.0" y2="118.0" stroke="#4c566a" stroke-width="1.2"/>
@@ -451,18 +451,18 @@
     <text x="736.4" y="248.4" fill="#eceff4">Tune anomaly threshold θ live (active: 0.52, range</text>
     <line x1="1185.8" y1="235.6" x2="1185.8" y2="252.4" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="18.2" y1="252.4" x2="18.2" y2="269.2" stroke="#4c566a" stroke-width="1.2"/>
-    <text x="22.4" y="265.2" fill="#eceff4">Edge Batches (B=1..129 Silicon)</text>
+    <text x="22.4" y="265.2" fill="#eceff4">P9: NDSS'21 Pad+Jitter Evasion</text>
     <text x="341.6" y="265.2" fill="#8c98ae">Untested</text>
-    <text x="434.0" y="265.2" fill="#a3be8c" font-weight="bold">10/10 PASS</text>
+    <text x="434.0" y="265.2" fill="#a3be8c" font-weight="bold">100.0% (40/40)</text>
     <text x="602.0" y="265.2" fill="#a3be8c" font-weight="bold">PASS</text>
     <line x1="656.6" y1="252.4" x2="656.6" y2="269.2" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="665.0" y1="252.4" x2="665.0" y2="269.2" stroke="#4c566a" stroke-width="1.2"/>
     <text x="669.2" y="265.2" fill="#eceff4">0.10..0.95)</text>
     <line x1="1185.8" y1="252.4" x2="1185.8" y2="269.2" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="18.2" y1="269.2" x2="18.2" y2="286.0" stroke="#4c566a" stroke-width="1.2"/>
-    <text x="22.4" y="282.0" fill="#eceff4">Rust DPI (#![forbid(unsafe)])</text>
-    <text x="341.6" y="282.0" fill="#eceff4">—</text>
-    <text x="434.0" y="282.0" fill="#88c0d0" font-weight="bold">3.20M pkts/s, 0 err</text>
+    <text x="22.4" y="282.0" fill="#eceff4">P10: ICE Conformal+ElasticSketch</text>
+    <text x="341.6" y="282.0" fill="#8c98ae">Untested</text>
+    <text x="434.0" y="282.0" fill="#a3be8c" font-weight="bold">p&lt;0.01, 0 ovf</text>
     <text x="602.0" y="282.0" fill="#a3be8c" font-weight="bold">PASS</text>
     <line x1="656.6" y1="269.2" x2="656.6" y2="286.0" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="665.0" y1="269.2" x2="665.0" y2="286.0" stroke="#4c566a" stroke-width="1.2"/>
@@ -470,11 +470,19 @@
     <text x="719.6" y="282.0" fill="#eceff4">Quick live LAN / baseline calibration (4s TPACKET_V3 on</text>
     <line x1="1185.8" y1="269.2" x2="1185.8" y2="286.0" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="18.2" y1="286.0" x2="18.2" y2="302.8" stroke="#4c566a" stroke-width="1.2"/>
+    <text x="22.4" y="298.8" fill="#eceff4">Edge Batches (B=1..129 Silicon)</text>
+    <text x="341.6" y="298.8" fill="#8c98ae">Untested</text>
+    <text x="434.0" y="298.8" fill="#a3be8c" font-weight="bold">10/10 PASS</text>
+    <text x="602.0" y="298.8" fill="#a3be8c" font-weight="bold">PASS</text>
     <line x1="656.6" y1="286.0" x2="656.6" y2="302.8" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="665.0" y1="286.0" x2="665.0" y2="302.8" stroke="#4c566a" stroke-width="1.2"/>
     <text x="669.2" y="298.8" fill="#eceff4">--iface, saves .ttneuro)</text>
     <line x1="1185.8" y1="286.0" x2="1185.8" y2="302.8" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="18.2" y1="302.8" x2="18.2" y2="319.6" stroke="#4c566a" stroke-width="1.2"/>
+    <text x="22.4" y="315.6" fill="#eceff4">Rust DPI (#![forbid(unsafe)])</text>
+    <text x="341.6" y="315.6" fill="#eceff4">—</text>
+    <text x="434.0" y="315.6" fill="#88c0d0" font-weight="bold">3.20M pkts/s, 0 err</text>
+    <text x="602.0" y="315.6" fill="#a3be8c" font-weight="bold">PASS</text>
     <line x1="656.6" y1="302.8" x2="656.6" y2="319.6" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="665.0" y1="302.8" x2="665.0" y2="319.6" stroke="#4c566a" stroke-width="1.2"/>
     <text x="686.0" y="315.6" fill="#88c0d0" font-weight="bold">[d]</text>
