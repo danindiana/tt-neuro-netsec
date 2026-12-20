@@ -121,7 +121,7 @@ tt-neuro-tui --export-svg screenshots/
 | `a` | Toggle **Anomalies-Only** vs **All Flows** in Inspector |
 | `x` | Inject live 10-class cyber-attack wave (triggers CUSUM homeostasis freeze) |
 | `b` | Inject 40 OOD benign 4K/CDN burst flows (verify `0.0%` FPR live) |
-| `s` | Toggle automatic attack/anomaly simulation **ON / OFF** (also `--no-sim-attacks` CLI flag) |
+| `s` | Cycle simulator mode: **Sim:All** → **Sim:Benign** → **Sim:Idle** (also `--no-sim-attacks` / `--sim-idle`) |
 | `[` / `]` | Lower / raise live anomaly threshold `θ` (`0.10` .. `0.95`, ±`0.02` steps) |
 | `c` | Quick live LAN / baseline recalibration (`4s` `TPACKET_V3` on `--iface`, uploads to Grayskull & saves `models/lan_calibrated.ttneuro`) |
 | `d` | Switch active scanning card(s) live: **Both (196c)** / **Card 0 (`e150` 108c)** / **Card 1 (`e75` 88c)** / **CPU** (also `--cards <both\|0\|e150\|1\|e75\|cpu>`) |

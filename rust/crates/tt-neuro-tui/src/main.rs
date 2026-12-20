@@ -200,7 +200,7 @@ fn main() -> Result<()> {
                         }
                         KeyCode::Char('e') => app.export_alerts_jsonl(),
                         KeyCode::Char('t') => app.cycle_theme(),
-                        KeyCode::Char('s') => app.toggle_sim_attacks(),
+                        KeyCode::Char('s') => app.cycle_sim_mode(),
                         KeyCode::Char('d') => app.cycle_card_mode(),
                         KeyCode::Char('[') => app.adjust_threshold(-0.02),
                         KeyCode::Char(']') => app.adjust_threshold(0.02),
@@ -332,17 +332,23 @@ mod tests {
         }
         assert_eq!(app.tick_interval_ms, 3000);
 
-        // Toggle auto attack simulation off -> benign-only ticks (verify low small-batch FPR!)
-        assert!(app.sim_attacks);
-        app.toggle_sim_attacks();
-        assert!(!app.sim_attacks);
+        // Cycle simulator modes: All -> BenignOnly (0% noise!) -> Idle (0 flows!)
+        assert_eq!(app.sim_mode, crate::app::SimMode::All);
+        app.cycle_sim_mode();
+        assert_eq!(app.sim_mode, crate::app::SimMode::BenignOnly);
         app.reset_stats();
-        for _ in 0..6 {
+        for _ in 0..8 {
             app.step_tick(false);
         }
-        assert!(app.total_flows >= 200);
+        assert!(app.total_flows >= 300);
         let fpr = (app.total_alerts as f64) / (app.total_flows as f64);
-        assert!(fpr < 0.03, "Benign-only FPR too high: {:.2}% ({}/{})", fpr * 100.0, app.total_alerts, app.total_flows);
+        assert!(fpr < 0.01, "Benign-only FPR too high: {:.2}% ({}/{})", fpr * 100.0, app.total_alerts, app.total_flows);
+
+        app.cycle_sim_mode();
+        assert_eq!(app.sim_mode, crate::app::SimMode::Idle);
+        let before_flows = app.total_flows;
+        app.step_tick(false);
+        assert_eq!(app.total_flows, before_flows, "Idle mode should not generate synthetic flows!");
 
         // Live threshold tuning '[' / ']' & '[c]' quick baseline calibration
         let t0 = app.homeostasis_theta;

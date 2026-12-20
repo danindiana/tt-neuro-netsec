@@ -952,14 +952,19 @@ public:
             float p_log = sigmoid_safe(log_odds);
 
             // Specialist Noisy-OR floor prevents a single crystal-clear modality (e.g. ICMP covert or C2 beacon)
-            // from being diluted by experts that only see normal packet sizes
+            // from being diluted, while suppressing lone marginal single-expert neural blips (e.g. '··A··' at 0.53)
+            // unless either >=2 experts corroborate or a neural expert is overwhelmingly anomalous (>0.96).
             float gamma[5] = {0.58f, 0.58f, 0.65f, 0.45f, 0.96f};
+            int neural_votes = (probs[0] >= 0.50f) + (probs[1] >= 0.50f) +
+                               (probs[2] >= 0.50f) + (probs[3] >= 0.50f);
             float prod = 1.0f;
             if (!clean_inbound_tcp_download) {
-                for (int e = 0; e < 5; ++e) {
-                    float p_eff = (probs[e] > 0.72f) ? (probs[e] * gamma[e]) : 0.0f;
+                for (int e = 0; e < 4; ++e) {
+                    bool allow = (neural_votes >= 2 && probs[e] > 0.72f) || (probs[e] > 0.96f);
+                    float p_eff = allow ? (probs[e] * gamma[e]) : 0.0f;
                     prod *= (1.0f - p_eff);
                 }
+                if (probs[4] > 0.72f) prod *= (1.0f - probs[4] * gamma[4]);
             } else {
                 // On verified clean inbound TCP downloads, only DPI specialist can override
                 if (probs[4] > 0.72f) prod *= (1.0f - probs[4] * gamma[4]);

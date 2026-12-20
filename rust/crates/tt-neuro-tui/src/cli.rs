@@ -59,6 +59,10 @@ pub struct Cli {
     #[arg(long, default_value_t = false)]
     pub no_sim_attacks: bool,
 
+    /// Start simulator completely idle (no synthetic traffic generated until [x]/[b]/[s] is pressed)
+    #[arg(long, default_value_t = false)]
+    pub sim_idle: bool,
+
     /// Export JSONL alerts path (when pressing 'e' in TUI)
     #[arg(long, default_value = "tt_neuro_alerts.jsonl")]
     pub export_jsonl: String,

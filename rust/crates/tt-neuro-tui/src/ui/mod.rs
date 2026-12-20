@@ -159,8 +159,17 @@ fn draw_footer(frame: &mut Frame, app: &App, area: Rect) {
         Span::styled(" Wave  ", Style::default().fg(th.muted)),
         Span::styled("[b]", Style::default().fg(th.ok).add_modifier(Modifier::BOLD)),
         Span::styled(" Benign  ", Style::default().fg(th.muted)),
-        Span::styled("[s]", Style::default().fg(if app.sim_attacks { th.warn } else { th.ok }).add_modifier(Modifier::BOLD)),
-        Span::styled(if app.sim_attacks { " Sim:ON  " } else { " Sim:OFF  " }, Style::default().fg(th.muted)),
+        Span::styled(
+            "[s]",
+            Style::default()
+                .fg(match app.sim_mode {
+                    crate::app::SimMode::All => th.warn,
+                    crate::app::SimMode::BenignOnly => th.ok,
+                    crate::app::SimMode::Idle => th.muted,
+                })
+                .add_modifier(Modifier::BOLD),
+        ),
+        Span::styled(app.sim_mode.footer_tag(), Style::default().fg(th.muted)),
         Span::styled("[/]", Style::default().fg(th.secondary).add_modifier(Modifier::BOLD)),
         Span::styled(" Filter  ", Style::default().fg(th.muted)),
         Span::styled("[a]", Style::default().fg(th.warn).add_modifier(Modifier::BOLD)),
@@ -207,7 +216,7 @@ fn draw_help_modal(frame: &mut Frame, app: &App, area: Rect) {
         Line::from("  a                       Toggle Anomalies-Only vs All Flows"),
         Line::from("  x                       Inject live 10-class cyber attack wave"),
         Line::from("  b                       Inject OOD benign 4K/CDN burst (0% FPR test)"),
-        Line::from("  s                       Toggle automatic attack simulation ON / OFF"),
+        Line::from("  s                       Cycle simulator mode: All -> BenignOnly -> Idle"),
         Line::from("  [ / ]                   Lower / raise anomaly threshold θ (0.10..0.95)"),
         Line::from("  c                       Quick live LAN / baseline recalibration (saves .ttneuro)"),
         Line::from("  d                       Select scanning card(s): Dual 196c / Card 0 e150 / Card 1 e75 / CPU"),

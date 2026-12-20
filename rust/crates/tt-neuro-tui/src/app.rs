@@ -21,6 +21,39 @@ pub const ATTACK_SHORT_NAMES: [&str; 10] = [
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SimMode {
+    All,
+    BenignOnly,
+    Idle,
+}
+
+impl SimMode {
+    pub fn next(self) -> Self {
+        match self {
+            Self::All => Self::BenignOnly,
+            Self::BenignOnly => Self::Idle,
+            Self::Idle => Self::All,
+        }
+    }
+
+    pub fn footer_tag(self) -> &'static str {
+        match self {
+            Self::All => " Sim:All  ",
+            Self::BenignOnly => " Sim:Benign  ",
+            Self::Idle => " Sim:Idle  ",
+        }
+    }
+
+    pub fn desc(self) -> &'static str {
+        match self {
+            Self::All => "ALL (Benign + 10-Class Attack Waves)",
+            Self::BenignOnly => "BENIGN ONLY (No Simulated Attacks)",
+            Self::Idle => "IDLE (Zero Synthetic Traffic; manual [x]/[b] only)",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ActiveTab {
     Overview = 0,
     Alerts = 1,
@@ -84,7 +117,7 @@ pub struct App {
     pub tab: ActiveTab,
     pub theme: Theme,
     pub tick_interval_ms: u64,
-    pub sim_attacks: bool,
+    pub sim_mode: SimMode,
     pub paused: bool,
     pub show_help_overlay: bool,
     pub anomalies_only: bool,
@@ -159,14 +192,23 @@ impl App {
         let (theta, frozen) = engine.homeostasis();
         let cards = NeuroEngine::read_cards_telemetry();
         let nics = NeuroEngine::read_x540_telemetry();
+        let sim_mode = if cli.sim_idle {
+            SimMode::Idle
+        } else if cli.no_sim_attacks {
+            SimMode::BenignOnly
+        } else {
+            SimMode::All
+        };
         let source_label = if let Some(ref p) = cli.pcap {
             format!("PCAP: {p}")
         } else if let Some(ref iface) = cli.iface {
             format!("LIVE X540 TPACKET_V3: {iface} ({}w)", cli.fanout.clamp(1, 16))
-        } else if cli.no_sim_attacks {
-            "LIVE WIRE SIMULATOR (Benign Baseline Only — Attack Sim OFF)".to_string()
         } else {
-            "LIVE WIRE SIMULATOR (10-Class Cyber + Benign)".to_string()
+            match sim_mode {
+                SimMode::All => "LIVE WIRE SIMULATOR (10-Class Cyber + Benign)".to_string(),
+                SimMode::BenignOnly => "LIVE WIRE SIMULATOR (Benign Baseline Only)".to_string(),
+                SimMode::Idle => "SIMULATOR IDLE (No Synthetic Traffic — Press [x]/[b] or --iface)".to_string(),
+            }
         };
 
         let mut app = Self {
@@ -185,7 +227,7 @@ impl App {
             tab: ActiveTab::from_1based(cli.tab),
             theme: Theme::from_kind(ThemeKind::from_name(&cli.theme)),
             tick_interval_ms: cli.interval_ms.clamp(SPEED_STEPS_MS[0], SPEED_STEPS_MS[SPEED_STEPS_MS.len() - 1]),
-            sim_attacks: !cli.no_sim_attacks,
+            sim_mode,
             paused: false,
             show_help_overlay: false,
             anomalies_only: true,
@@ -230,7 +272,7 @@ impl App {
             app.ingest_pcap_file(p)?;
         } else if cli.iface.is_some() {
             app.step_tick(false);
-        } else {
+        } else if sim_mode != SimMode::Idle {
             for _ in 0..4 {
                 app.step_tick(false);
             }
@@ -282,17 +324,25 @@ impl App {
                 }
             }
         } else {
-            // Realistic mix: benign stream with optional simulated attack waves
-            let atk_per_cls = if !self.sim_attacks {
-                0
-            } else if self.tick_count % 5 == 0 {
-                2
-            } else if self.tick_count % 2 == 0 {
-                1
-            } else {
-                0
-            };
-            self.engine.ingest_demo_wave(48, atk_per_cls, self.seed_counter)
+            match self.sim_mode {
+                SimMode::Idle => {
+                    self.refresh_telemetry();
+                    return;
+                }
+                SimMode::BenignOnly => {
+                    self.engine.ingest_demo_wave(48, 0, self.seed_counter)
+                }
+                SimMode::All => {
+                    let atk_per_cls = if self.tick_count % 5 == 0 {
+                        2
+                    } else if self.tick_count % 2 == 0 {
+                        1
+                    } else {
+                        0
+                    };
+                    self.engine.ingest_demo_wave(48, atk_per_cls, self.seed_counter)
+                }
+            }
         };
         self.total_packets += pkts;
 
@@ -461,20 +511,16 @@ impl App {
         self.status_banner = format!("Switched palette -> {}", self.theme.kind.name());
     }
 
-    pub fn toggle_sim_attacks(&mut self) {
-        self.sim_attacks = !self.sim_attacks;
+    pub fn cycle_sim_mode(&mut self) {
+        self.sim_mode = self.sim_mode.next();
         if self.pcap_path.is_none() && self.iface_name.is_none() {
-            self.source_label = if self.sim_attacks {
-                "LIVE WIRE SIMULATOR (10-Class Cyber + Benign)".to_string()
-            } else {
-                "LIVE WIRE SIMULATOR (Benign Baseline Only — Attack Sim OFF)".to_string()
+            self.source_label = match self.sim_mode {
+                SimMode::All => "LIVE WIRE SIMULATOR (10-Class Cyber + Benign)".to_string(),
+                SimMode::BenignOnly => "LIVE WIRE SIMULATOR (Benign Baseline Only)".to_string(),
+                SimMode::Idle => "SIMULATOR IDLE (No Synthetic Traffic — Press [x]/[b] or --iface)".to_string(),
             };
         }
-        self.status_banner = if self.sim_attacks {
-            "Auto attack simulation: ON (periodic 10-class waves enabled)".to_string()
-        } else {
-            "Auto attack simulation: OFF (benign-only baseline; press [x] for manual wave)".to_string()
-        };
+        self.status_banner = format!("Simulator mode -> {} [press 's' to cycle, 'r' to clear]", self.sim_mode.desc());
     }
 
     /// Press '[' / ']' -> lower / raise anomaly threshold theta live (0.10 .. 0.95)
