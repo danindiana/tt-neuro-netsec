@@ -31,6 +31,10 @@ pub struct Cli {
     #[arg(long, default_value_t = false)]
     pub tt: bool,
 
+    /// Select card(s) to scan with: auto | both | 0 | e150 | 1 | e75 | cpu (implies --tt for card modes)
+    #[arg(long, default_value = "auto")]
+    pub cards: String,
+
     /// Primary Tenstorrent PCI device ID (0 = e150, 1 = e75)
     #[arg(long, default_value_t = 0)]
     pub device: i32,

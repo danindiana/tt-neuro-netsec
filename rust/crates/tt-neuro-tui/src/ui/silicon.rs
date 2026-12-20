@@ -27,11 +27,10 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
         .split(area);
 
     let banner = Paragraph::new(Line::from(vec![
-        Span::styled(" Active Engine: ", Style::default().fg(th.muted)),
+        Span::styled(" Active Scanner: ", Style::default().fg(th.muted)),
         Span::styled(&app.backend_desc, Style::default().fg(th.primary).add_modifier(Modifier::BOLD)),
         Span::styled("  |  ", Style::default().fg(th.border)),
-        Span::styled("980 RISC-V Cores", Style::default().fg(th.ok).add_modifier(Modifier::BOLD)),
-        Span::styled("  |  UMD Lock: OK", Style::default().fg(th.muted)),
+        Span::styled("[d] Switch Card(s)", Style::default().fg(th.ok).add_modifier(Modifier::BOLD)),
     ]))
     .block(
         Block::default()
@@ -66,8 +65,16 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
     let h0: Vec<u64> = app.card0_temp_hist.iter().copied().collect();
     let h1: Vec<u64> = app.card1_temp_hist.iter().copied().collect();
 
-    draw_card_panel(frame, app, cols[0], &c0, &h0, 12, 9, 170.0, "PCIe Gen4 x16 | 58% Slice | 109.0k flows/s solo", th.ok);
-    draw_card_panel(frame, app, cols[1], &c1, &h1, 11, 8, 56.0, "PCIe Gen3 x4  | 42% Slice | 3,753 flows/J @ 26W", th.secondary);
+    draw_card_panel(
+        frame, app, cols[0], &c0, &h0, 12, 9, 170.0,
+        "PCIe Gen4 x16 | 58% Dual Slice | 109.0k flows/s solo",
+        th.ok, app.card_mode.uses_card0(),
+    );
+    draw_card_panel(
+        frame, app, cols[1], &c1, &h1, 11, 8, 56.0,
+        "PCIe Gen3 x4  | 42% Dual Slice | 3,753 flows/J @ 26W",
+        th.secondary, app.card_mode.uses_card1(),
+    );
 
     if show_nic {
         let mut nic_lines = Vec::new();
@@ -125,16 +132,28 @@ fn draw_card_panel(
     tdp_w: f64,
     spec_line: &str,
     accent: ratatui::style::Color,
+    is_active: bool,
 ) {
     let th = app.theme;
+    let role_tag = if is_active { "ACTIVE SCANNER" } else { "STANDBY" };
+    let border_col = if is_active { accent } else { th.border };
     let outer = Block::default()
         .borders(Borders::ALL)
-        .border_style(Style::default().fg(accent))
+        .border_style(Style::default().fg(border_col))
         .style(Style::default().bg(th.panel_bg))
-        .title(Span::styled(
-            format!(" Device {} — {} ({}x{} = {} Tensix Cores) ", card.dev_id, card.board_type, grid_w, grid_h, grid_w * grid_h),
-            Style::default().fg(accent).add_modifier(Modifier::BOLD),
-        ));
+        .title(Line::from(vec![
+            Span::styled(
+                format!(" Device {} — {} ({}c) ", card.dev_id, card.board_type, grid_w * grid_h),
+                Style::default().fg(if is_active { accent } else { th.muted }).add_modifier(Modifier::BOLD),
+            ),
+            Span::styled(
+                format!("[{role_tag}] "),
+                Style::default()
+                    .fg(if is_active { th.bg } else { th.muted })
+                    .bg(if is_active { accent } else { th.panel_bg })
+                    .add_modifier(Modifier::BOLD),
+            ),
+        ]));
     let inner = outer.inner(area);
     frame.render_widget(outer, area);
 
@@ -220,7 +239,7 @@ fn draw_card_panel(
         Style::default().fg(th.muted),
     )));
     let phase = (app.tick_count as usize) + (card.dev_id as usize * 3);
-    let active_frac = if app.last_batch_flows > 0 { 1.0 } else { 0.3 };
+    let active_frac = if !is_active { 0.0 } else if app.last_batch_flows > 0 { 1.0 } else { 0.3 };
     for r in 0..grid_h {
         let mut spans = vec![Span::raw("  ")];
         for c in 0..grid_w {

@@ -17,7 +17,11 @@
     <rect x="14.0" y="84.4" width="1176.3" height="17.1" fill="#0a140d"/>
     <rect x="14.0" y="101.2" width="1176.3" height="17.1" fill="#0a140d"/>
     <rect x="14.0" y="118.0" width="1176.3" height="17.1" fill="#0a140d"/>
-    <rect x="14.0" y="134.8" width="1176.3" height="17.1" fill="#0a140d"/>
+    <rect x="14.0" y="134.8" width="353.1" height="17.1" fill="#0a140d"/>
+    <rect x="366.8" y="134.8" width="143.1" height="17.1" fill="#50ff80"/>
+    <rect x="509.6" y="134.8" width="445.5" height="17.1" fill="#0a140d"/>
+    <rect x="954.8" y="134.8" width="143.1" height="17.1" fill="#1ed2a5"/>
+    <rect x="1097.6" y="134.8" width="92.7" height="17.1" fill="#0a140d"/>
     <rect x="14.0" y="151.6" width="1176.3" height="17.1" fill="#0a140d"/>
     <rect x="14.0" y="168.4" width="1176.3" height="17.1" fill="#0a140d"/>
     <rect x="14.0" y="185.2" width="1176.3" height="17.1" fill="#0a140d"/>
@@ -27,15 +31,15 @@
     <rect x="14.0" y="218.8" width="8.7" height="17.1" fill="#0a140d"/>
     <rect x="165.2" y="218.8" width="8.7" height="17.1" fill="#50ff80"/>
     <rect x="618.8" y="218.8" width="17.1" height="17.1" fill="#0a140d"/>
-    <rect x="753.2" y="218.8" width="117.9" height="17.1" fill="#1ed2a5"/>
+    <rect x="753.2" y="218.8" width="126.3" height="17.1" fill="#1ed2a5"/>
     <rect x="1181.6" y="218.8" width="8.7" height="17.1" fill="#0a140d"/>
     <rect x="14.0" y="235.6" width="8.7" height="17.1" fill="#0a140d"/>
     <rect x="618.8" y="235.6" width="17.1" height="17.1" fill="#0a140d"/>
     <rect x="1181.6" y="235.6" width="8.7" height="17.1" fill="#0a140d"/>
     <rect x="14.0" y="252.4" width="8.7" height="17.1" fill="#0a140d"/>
-    <rect x="131.6" y="252.4" width="92.7" height="17.1" fill="#50ff80"/>
+    <rect x="131.6" y="252.4" width="109.5" height="17.1" fill="#50ff80"/>
     <rect x="618.8" y="252.4" width="17.1" height="17.1" fill="#0a140d"/>
-    <rect x="719.6" y="252.4" width="143.1" height="17.1" fill="#50ff80"/>
+    <rect x="719.6" y="252.4" width="168.3" height="17.1" fill="#50ff80"/>
     <rect x="1181.6" y="252.4" width="8.7" height="17.1" fill="#0a140d"/>
     <rect x="14.0" y="269.2" width="1176.3" height="17.1" fill="#0a140d"/>
     <rect x="14.0" y="286.0" width="1176.3" height="17.1" fill="#0a140d"/>
@@ -64,7 +68,15 @@
     <path d="M 22.4 42.4 L 18.2 42.4 L 18.2 50.8" fill="none" stroke="#3cff76" stroke-width="1.2"/>
     <text x="30.8" y="46.8" fill="#3cff76" font-weight="bold">tt-neuro-netsec</text>
     <text x="165.2" y="46.8" fill="#5c946c">v1.3.0</text>
-    <text x="224.0" y="46.8" fill="#50ff80" font-weight="bold">[GRAYSKULL SILICON]</text>
+    <text x="224.0" y="46.8" fill="#50ff80" font-weight="bold">[DUAL 196c]</text>
+    <line x1="324.8" y1="42.4" x2="333.2" y2="42.4" stroke="#3cff76" stroke-width="1.2"/>
+    <line x1="333.2" y1="42.4" x2="341.6" y2="42.4" stroke="#3cff76" stroke-width="1.2"/>
+    <line x1="341.6" y1="42.4" x2="350.0" y2="42.4" stroke="#3cff76" stroke-width="1.2"/>
+    <line x1="350.0" y1="42.4" x2="358.4" y2="42.4" stroke="#3cff76" stroke-width="1.2"/>
+    <line x1="358.4" y1="42.4" x2="366.8" y2="42.4" stroke="#3cff76" stroke-width="1.2"/>
+    <line x1="366.8" y1="42.4" x2="375.2" y2="42.4" stroke="#3cff76" stroke-width="1.2"/>
+    <line x1="375.2" y1="42.4" x2="383.6" y2="42.4" stroke="#3cff76" stroke-width="1.2"/>
+    <line x1="383.6" y1="42.4" x2="392.0" y2="42.4" stroke="#3cff76" stroke-width="1.2"/>
     <line x1="392.0" y1="42.4" x2="400.4" y2="42.4" stroke="#3cff76" stroke-width="1.2"/>
     <line x1="400.4" y1="42.4" x2="408.8" y2="42.4" stroke="#3cff76" stroke-width="1.2"/>
     <line x1="408.8" y1="42.4" x2="417.2" y2="42.4" stroke="#3cff76" stroke-width="1.2"/>
@@ -434,12 +446,10 @@
     <line x1="1173.2" y1="92.8" x2="1181.6" y2="92.8" stroke="#1c482a" stroke-width="1.2"/>
     <path d="M 1181.6 92.8 L 1185.8 92.8 L 1185.8 101.2" fill="none" stroke="#1c482a" stroke-width="1.2"/>
     <line x1="18.2" y1="101.2" x2="18.2" y2="118.0" stroke="#1c482a" stroke-width="1.2"/>
-    <text x="30.8" y="114.0" fill="#5c946c">Active Engine:</text>
-    <text x="156.8" y="114.0" fill="#3cff76" font-weight="bold">Grayskull dev0 (12x9=108c) + dev1 (11x8=88c) [DUAL-CARD 196-CORE BALANCED 58/42]</text>
-    <text x="845.6" y="114.0" fill="#1c482a">|</text>
-    <text x="870.8" y="114.0" fill="#50ff80" font-weight="bold">980 RISC-V Cores</text>
-    <text x="1022.0" y="114.0" fill="#5c946c">|</text>
-    <text x="1047.2" y="114.0" fill="#5c946c">UMD Lock: OK</text>
+    <text x="30.8" y="114.0" fill="#5c946c">Active Scanner:</text>
+    <text x="165.2" y="114.0" fill="#3cff76" font-weight="bold">Grayskull dev0 (12x9=108c) + dev1 (11x8=88c) [DUAL-CARD 196-CORE BALANCED 58/42]</text>
+    <text x="854.0" y="114.0" fill="#1c482a">|</text>
+    <text x="879.2" y="114.0" fill="#50ff80" font-weight="bold">[d] Switch Card(s)</text>
     <line x1="1185.8" y1="101.2" x2="1185.8" y2="118.0" stroke="#1c482a" stroke-width="1.2"/>
     <path d="M 18.2 118.0 L 18.2 126.4 L 22.4 126.4" fill="none" stroke="#1c482a" stroke-width="1.2"/>
     <line x1="22.4" y1="126.4" x2="30.8" y2="126.4" stroke="#1c482a" stroke-width="1.2"/>
@@ -582,7 +592,10 @@
     <line x1="1173.2" y1="126.4" x2="1181.6" y2="126.4" stroke="#1c482a" stroke-width="1.2"/>
     <path d="M 1185.8 118.0 L 1185.8 126.4 L 1181.6 126.4" fill="none" stroke="#1c482a" stroke-width="1.2"/>
     <path d="M 22.4 143.2 L 18.2 143.2 L 18.2 151.6" fill="none" stroke="#50ff80" stroke-width="1.2"/>
-    <text x="30.8" y="147.6" fill="#50ff80" font-weight="bold">Device 0 — Grayskull e150 (108c) (12x9 = 108 Tensix Cores)</text>
+    <text x="30.8" y="147.6" fill="#50ff80" font-weight="bold">Device 0 — Grayskull e150 (108c) (108c)</text>
+    <text x="366.8" y="147.6" fill="#060c08" font-weight="bold">[ACTIVE SCANNER]</text>
+    <line x1="509.6" y1="143.2" x2="518.0" y2="143.2" stroke="#50ff80" stroke-width="1.2"/>
+    <line x1="518.0" y1="143.2" x2="526.4" y2="143.2" stroke="#50ff80" stroke-width="1.2"/>
     <line x1="526.4" y1="143.2" x2="534.8" y2="143.2" stroke="#50ff80" stroke-width="1.2"/>
     <line x1="534.8" y1="143.2" x2="543.2" y2="143.2" stroke="#50ff80" stroke-width="1.2"/>
     <line x1="543.2" y1="143.2" x2="551.6" y2="143.2" stroke="#50ff80" stroke-width="1.2"/>
@@ -596,7 +609,10 @@
     <line x1="610.4" y1="143.2" x2="618.8" y2="143.2" stroke="#50ff80" stroke-width="1.2"/>
     <path d="M 618.8 143.2 L 623.0 143.2 L 623.0 151.6" fill="none" stroke="#50ff80" stroke-width="1.2"/>
     <path d="M 635.6 143.2 L 631.4 143.2 L 631.4 151.6" fill="none" stroke="#1ed2a5" stroke-width="1.2"/>
-    <text x="644.0" y="147.6" fill="#1ed2a5" font-weight="bold">Device 1 — Grayskull e75 (88c) (11x8 = 88 Tensix Cores)</text>
+    <text x="644.0" y="147.6" fill="#1ed2a5" font-weight="bold">Device 1 — Grayskull e75 (88c) (88c)</text>
+    <text x="954.8" y="147.6" fill="#060c08" font-weight="bold">[ACTIVE SCANNER]</text>
+    <line x1="1097.6" y1="143.2" x2="1106.0" y2="143.2" stroke="#1ed2a5" stroke-width="1.2"/>
+    <line x1="1106.0" y1="143.2" x2="1114.4" y2="143.2" stroke="#1ed2a5" stroke-width="1.2"/>
     <line x1="1114.4" y1="143.2" x2="1122.8" y2="143.2" stroke="#1ed2a5" stroke-width="1.2"/>
     <line x1="1122.8" y1="143.2" x2="1131.2" y2="143.2" stroke="#1ed2a5" stroke-width="1.2"/>
     <line x1="1131.2" y1="143.2" x2="1139.6" y2="143.2" stroke="#1ed2a5" stroke-width="1.2"/>
@@ -607,11 +623,11 @@
     <line x1="1173.2" y1="143.2" x2="1181.6" y2="143.2" stroke="#1ed2a5" stroke-width="1.2"/>
     <path d="M 1181.6 143.2 L 1185.8 143.2 L 1185.8 151.6" fill="none" stroke="#1ed2a5" stroke-width="1.2"/>
     <line x1="18.2" y1="151.6" x2="18.2" y2="168.4" stroke="#50ff80" stroke-width="1.2"/>
-    <text x="30.8" y="164.4" fill="#5c946c">PCIe Gen4 x16 | 58% Slice | 109.0k flows/s solo</text>
+    <text x="30.8" y="164.4" fill="#5c946c">PCIe Gen4 x16 | 58% Dual Slice | 109.0k flows/s solo</text>
     <line x1="623.0" y1="151.6" x2="623.0" y2="168.4" stroke="#50ff80" stroke-width="1.2"/>
     <line x1="631.4" y1="151.6" x2="631.4" y2="168.4" stroke="#1ed2a5" stroke-width="1.2"/>
     <text x="644.0" y="164.4" fill="#5c946c">PCIe Gen3 x4</text>
-    <text x="761.6" y="164.4" fill="#5c946c">| 42% Slice | 3,753 flows/J @ 26W</text>
+    <text x="761.6" y="164.4" fill="#5c946c">| 42% Dual Slice | 3,753 flows/J @ 26W</text>
     <line x1="1185.8" y1="151.6" x2="1185.8" y2="168.4" stroke="#1ed2a5" stroke-width="1.2"/>
     <line x1="18.2" y1="168.4" x2="18.2" y2="185.2" stroke="#50ff80" stroke-width="1.2"/>
     <text x="30.8" y="181.2" fill="#5c946c">AICLK:</text>
@@ -686,6 +702,7 @@
     <rect x="845.9" y="202.0" width="7.9" height="17.0" fill="#1ed2a5"/>
     <rect x="854.3" y="202.0" width="7.9" height="17.0" fill="#1ed2a5"/>
     <rect x="862.7" y="202.0" width="7.9" height="17.0" fill="#1ed2a5"/>
+    <rect x="871.1" y="202.0" width="7.9" height="17.0" fill="#1ed2a5"/>
     <line x1="1185.8" y1="202.0" x2="1185.8" y2="218.8" stroke="#1ed2a5" stroke-width="1.2"/>
     <line x1="18.2" y1="218.8" x2="18.2" y2="235.6" stroke="#50ff80" stroke-width="1.2"/>
     <rect x="22.7" y="218.8" width="7.9" height="17.0" fill="#50ff80"/>
@@ -722,7 +739,7 @@
     <rect x="728.3" y="218.8" width="7.9" height="17.0" fill="#1ed2a5"/>
     <rect x="736.7" y="218.8" width="7.9" height="17.0" fill="#1ed2a5"/>
     <rect x="745.1" y="218.8" width="7.9" height="17.0" fill="#1ed2a5"/>
-    <text x="753.2" y="231.6" fill="#c0ffd0" font-weight="bold">Board Power: 24.0 W / 56 W TDP (43%)</text>
+    <text x="753.2" y="231.6" fill="#c0ffd0" font-weight="bold">Board Power: 25.0 W / 56 W TDP (45%)</text>
     <line x1="1185.8" y1="218.8" x2="1185.8" y2="235.6" stroke="#1ed2a5" stroke-width="1.2"/>
     <line x1="18.2" y1="235.6" x2="18.2" y2="252.4" stroke="#50ff80" stroke-width="1.2"/>
     <rect x="22.7" y="235.6" width="7.9" height="17.0" fill="#50ff80"/>
@@ -749,6 +766,8 @@
     <rect x="199.1" y="235.6" width="7.9" height="17.0" fill="#50ff80"/>
     <rect x="207.5" y="235.6" width="7.9" height="17.0" fill="#50ff80"/>
     <rect x="215.9" y="235.6" width="7.9" height="17.0" fill="#50ff80"/>
+    <rect x="224.3" y="235.6" width="7.9" height="17.0" fill="#50ff80"/>
+    <rect x="232.7" y="235.6" width="7.9" height="17.0" fill="#50ff80"/>
     <line x1="623.0" y1="235.6" x2="623.0" y2="252.4" stroke="#50ff80" stroke-width="1.2"/>
     <line x1="631.4" y1="235.6" x2="631.4" y2="252.4" stroke="#1ed2a5" stroke-width="1.2"/>
     <rect x="635.9" y="235.6" width="7.9" height="17.0" fill="#50ff80"/>
@@ -778,6 +797,9 @@
     <rect x="837.5" y="235.6" width="7.9" height="17.0" fill="#50ff80"/>
     <rect x="845.9" y="235.6" width="7.9" height="17.0" fill="#50ff80"/>
     <rect x="854.3" y="235.6" width="7.9" height="17.0" fill="#50ff80"/>
+    <rect x="862.7" y="235.6" width="7.9" height="17.0" fill="#50ff80"/>
+    <rect x="871.1" y="235.6" width="7.9" height="17.0" fill="#50ff80"/>
+    <rect x="879.5" y="235.6" width="7.9" height="17.0" fill="#50ff80"/>
     <line x1="1185.8" y1="235.6" x2="1185.8" y2="252.4" stroke="#1ed2a5" stroke-width="1.2"/>
     <line x1="18.2" y1="252.4" x2="18.2" y2="269.2" stroke="#50ff80" stroke-width="1.2"/>
     <rect x="22.7" y="252.4" width="7.9" height="17.0" fill="#50ff80"/>
@@ -794,7 +816,7 @@
     <rect x="115.1" y="252.4" width="7.9" height="17.0" fill="#50ff80"/>
     <rect x="123.5" y="252.4" width="7.9" height="17.0" fill="#50ff80"/>
     <text x="131.6" y="265.2" fill="#c0ffd0" font-weight="bold">ASIC Temp</text>
-    <text x="224.0" y="265.2" fill="#c0ffd0" font-weight="bold">: 28.5 C / 75 C limit (83 C trip)</text>
+    <text x="224.0" y="265.2" fill="#c0ffd0" font-weight="bold">: 30.1 C / 75 C limit (83 C trip)</text>
     <line x1="623.0" y1="252.4" x2="623.0" y2="269.2" stroke="#50ff80" stroke-width="1.2"/>
     <line x1="631.4" y1="252.4" x2="631.4" y2="269.2" stroke="#1ed2a5" stroke-width="1.2"/>
     <rect x="635.9" y="252.4" width="7.9" height="17.0" fill="#50ff80"/>
@@ -808,7 +830,7 @@
     <rect x="703.1" y="252.4" width="7.9" height="17.0" fill="#50ff80"/>
     <rect x="711.5" y="252.4" width="7.9" height="17.0" fill="#50ff80"/>
     <text x="719.6" y="265.2" fill="#c0ffd0" font-weight="bold">ASIC Temp</text>
-    <text x="812.0" y="265.2" fill="#c0ffd0" font-weight="bold">: 35.1 C / 75 C limit (83 C trip)</text>
+    <text x="812.0" y="265.2" fill="#c0ffd0" font-weight="bold">: 38.6 C / 75 C limit (83 C trip)</text>
     <line x1="1185.8" y1="252.4" x2="1185.8" y2="269.2" stroke="#1ed2a5" stroke-width="1.2"/>
     <line x1="18.2" y1="269.2" x2="18.2" y2="286.0" stroke="#50ff80" stroke-width="1.2"/>
     <text x="30.8" y="282.0" fill="#5c946c">Thermal History (C)</text>
@@ -917,68 +939,68 @@
     <line x1="18.2" y1="302.8" x2="18.2" y2="319.6" stroke="#50ff80" stroke-width="1.2"/>
     <line x1="623.0" y1="302.8" x2="623.0" y2="319.6" stroke="#50ff80" stroke-width="1.2"/>
     <line x1="631.4" y1="302.8" x2="631.4" y2="319.6" stroke="#1ed2a5" stroke-width="1.2"/>
-    <rect x="635.9" y="317.5" width="7.9" height="2.3" fill="#50ff80"/>
-    <rect x="644.3" y="317.5" width="7.9" height="2.3" fill="#50ff80"/>
-    <rect x="652.7" y="317.5" width="7.9" height="2.3" fill="#50ff80"/>
-    <rect x="661.1" y="317.5" width="7.9" height="2.3" fill="#50ff80"/>
-    <rect x="669.5" y="317.5" width="7.9" height="2.3" fill="#50ff80"/>
-    <rect x="677.9" y="317.5" width="7.9" height="2.3" fill="#50ff80"/>
+    <rect x="635.9" y="315.4" width="7.9" height="4.4" fill="#50ff80"/>
+    <rect x="644.3" y="315.4" width="7.9" height="4.4" fill="#50ff80"/>
+    <rect x="652.7" y="315.4" width="7.9" height="4.4" fill="#50ff80"/>
+    <rect x="661.1" y="315.4" width="7.9" height="4.4" fill="#50ff80"/>
+    <rect x="669.5" y="313.3" width="7.9" height="6.5" fill="#50ff80"/>
+    <rect x="677.9" y="315.4" width="7.9" height="4.4" fill="#50ff80"/>
     <rect x="686.3" y="315.4" width="7.9" height="4.4" fill="#50ff80"/>
-    <rect x="694.7" y="317.5" width="7.9" height="2.3" fill="#50ff80"/>
+    <rect x="694.7" y="315.4" width="7.9" height="4.4" fill="#50ff80"/>
     <rect x="703.1" y="315.4" width="7.9" height="4.4" fill="#50ff80"/>
-    <rect x="711.5" y="317.5" width="7.9" height="2.3" fill="#50ff80"/>
-    <rect x="719.9" y="317.5" width="7.9" height="2.3" fill="#50ff80"/>
-    <rect x="728.3" y="317.5" width="7.9" height="2.3" fill="#50ff80"/>
-    <rect x="736.7" y="317.5" width="7.9" height="2.3" fill="#50ff80"/>
-    <rect x="745.1" y="317.5" width="7.9" height="2.3" fill="#50ff80"/>
+    <rect x="711.5" y="315.4" width="7.9" height="4.4" fill="#50ff80"/>
+    <rect x="719.9" y="315.4" width="7.9" height="4.4" fill="#50ff80"/>
+    <rect x="728.3" y="315.4" width="7.9" height="4.4" fill="#50ff80"/>
+    <rect x="736.7" y="315.4" width="7.9" height="4.4" fill="#50ff80"/>
+    <rect x="745.1" y="315.4" width="7.9" height="4.4" fill="#50ff80"/>
     <rect x="753.5" y="315.4" width="7.9" height="4.4" fill="#50ff80"/>
     <rect x="761.9" y="315.4" width="7.9" height="4.4" fill="#50ff80"/>
     <rect x="770.3" y="315.4" width="7.9" height="4.4" fill="#50ff80"/>
     <rect x="778.7" y="315.4" width="7.9" height="4.4" fill="#50ff80"/>
-    <rect x="787.1" y="317.5" width="7.9" height="2.3" fill="#50ff80"/>
-    <rect x="795.5" y="317.5" width="7.9" height="2.3" fill="#50ff80"/>
-    <rect x="803.9" y="317.5" width="7.9" height="2.3" fill="#50ff80"/>
-    <rect x="812.3" y="317.5" width="7.9" height="2.3" fill="#50ff80"/>
-    <rect x="820.7" y="317.5" width="7.9" height="2.3" fill="#50ff80"/>
-    <rect x="829.1" y="317.5" width="7.9" height="2.3" fill="#50ff80"/>
-    <rect x="837.5" y="317.5" width="7.9" height="2.3" fill="#50ff80"/>
-    <rect x="845.9" y="317.5" width="7.9" height="2.3" fill="#50ff80"/>
-    <rect x="854.3" y="317.5" width="7.9" height="2.3" fill="#50ff80"/>
-    <rect x="862.7" y="317.5" width="7.9" height="2.3" fill="#50ff80"/>
-    <rect x="871.1" y="317.5" width="7.9" height="2.3" fill="#50ff80"/>
-    <rect x="879.5" y="317.5" width="7.9" height="2.3" fill="#50ff80"/>
+    <rect x="787.1" y="315.4" width="7.9" height="4.4" fill="#50ff80"/>
+    <rect x="795.5" y="315.4" width="7.9" height="4.4" fill="#50ff80"/>
+    <rect x="803.9" y="315.4" width="7.9" height="4.4" fill="#50ff80"/>
+    <rect x="812.3" y="315.4" width="7.9" height="4.4" fill="#50ff80"/>
+    <rect x="820.7" y="315.4" width="7.9" height="4.4" fill="#50ff80"/>
+    <rect x="829.1" y="315.4" width="7.9" height="4.4" fill="#50ff80"/>
+    <rect x="837.5" y="315.4" width="7.9" height="4.4" fill="#50ff80"/>
+    <rect x="845.9" y="315.4" width="7.9" height="4.4" fill="#50ff80"/>
+    <rect x="854.3" y="315.4" width="7.9" height="4.4" fill="#50ff80"/>
+    <rect x="862.7" y="313.3" width="7.9" height="6.5" fill="#50ff80"/>
+    <rect x="871.1" y="313.3" width="7.9" height="6.5" fill="#50ff80"/>
+    <rect x="879.5" y="313.3" width="7.9" height="6.5" fill="#50ff80"/>
     <line x1="1185.8" y1="302.8" x2="1185.8" y2="319.6" stroke="#1ed2a5" stroke-width="1.2"/>
     <line x1="18.2" y1="319.6" x2="18.2" y2="336.4" stroke="#50ff80" stroke-width="1.2"/>
-    <rect x="22.7" y="321.7" width="7.9" height="14.9" fill="#50ff80"/>
-    <rect x="31.1" y="321.7" width="7.9" height="14.9" fill="#50ff80"/>
-    <rect x="39.5" y="321.7" width="7.9" height="14.9" fill="#50ff80"/>
-    <rect x="47.9" y="321.7" width="7.9" height="14.9" fill="#50ff80"/>
-    <rect x="56.3" y="321.7" width="7.9" height="14.9" fill="#50ff80"/>
-    <rect x="64.7" y="321.7" width="7.9" height="14.9" fill="#50ff80"/>
-    <rect x="73.1" y="321.7" width="7.9" height="14.9" fill="#50ff80"/>
-    <rect x="81.5" y="321.7" width="7.9" height="14.9" fill="#50ff80"/>
-    <rect x="89.9" y="321.7" width="7.9" height="14.9" fill="#50ff80"/>
-    <rect x="98.3" y="321.7" width="7.9" height="14.9" fill="#50ff80"/>
-    <rect x="106.7" y="321.7" width="7.9" height="14.9" fill="#50ff80"/>
-    <rect x="115.1" y="321.7" width="7.9" height="14.9" fill="#50ff80"/>
-    <rect x="123.5" y="321.7" width="7.9" height="14.9" fill="#50ff80"/>
-    <rect x="131.9" y="321.7" width="7.9" height="14.9" fill="#50ff80"/>
-    <rect x="140.3" y="321.7" width="7.9" height="14.9" fill="#50ff80"/>
-    <rect x="148.7" y="321.7" width="7.9" height="14.9" fill="#50ff80"/>
+    <rect x="22.7" y="319.6" width="7.9" height="17.0" fill="#50ff80"/>
+    <rect x="31.1" y="319.6" width="7.9" height="17.0" fill="#50ff80"/>
+    <rect x="39.5" y="319.6" width="7.9" height="17.0" fill="#50ff80"/>
+    <rect x="47.9" y="319.6" width="7.9" height="17.0" fill="#50ff80"/>
+    <rect x="56.3" y="319.6" width="7.9" height="17.0" fill="#50ff80"/>
+    <rect x="64.7" y="319.6" width="7.9" height="17.0" fill="#50ff80"/>
+    <rect x="73.1" y="319.6" width="7.9" height="17.0" fill="#50ff80"/>
+    <rect x="81.5" y="319.6" width="7.9" height="17.0" fill="#50ff80"/>
+    <rect x="89.9" y="319.6" width="7.9" height="17.0" fill="#50ff80"/>
+    <rect x="98.3" y="319.6" width="7.9" height="17.0" fill="#50ff80"/>
+    <rect x="106.7" y="319.6" width="7.9" height="17.0" fill="#50ff80"/>
+    <rect x="115.1" y="319.6" width="7.9" height="17.0" fill="#50ff80"/>
+    <rect x="123.5" y="319.6" width="7.9" height="17.0" fill="#50ff80"/>
+    <rect x="131.9" y="319.6" width="7.9" height="17.0" fill="#50ff80"/>
+    <rect x="140.3" y="319.6" width="7.9" height="17.0" fill="#50ff80"/>
+    <rect x="148.7" y="319.6" width="7.9" height="17.0" fill="#50ff80"/>
     <rect x="157.1" y="319.6" width="7.9" height="17.0" fill="#50ff80"/>
-    <rect x="165.5" y="321.7" width="7.9" height="14.9" fill="#50ff80"/>
-    <rect x="173.9" y="321.7" width="7.9" height="14.9" fill="#50ff80"/>
-    <rect x="182.3" y="321.7" width="7.9" height="14.9" fill="#50ff80"/>
-    <rect x="190.7" y="321.7" width="7.9" height="14.9" fill="#50ff80"/>
-    <rect x="199.1" y="321.7" width="7.9" height="14.9" fill="#50ff80"/>
+    <rect x="165.5" y="319.6" width="7.9" height="17.0" fill="#50ff80"/>
+    <rect x="173.9" y="319.6" width="7.9" height="17.0" fill="#50ff80"/>
+    <rect x="182.3" y="319.6" width="7.9" height="17.0" fill="#50ff80"/>
+    <rect x="190.7" y="319.6" width="7.9" height="17.0" fill="#50ff80"/>
+    <rect x="199.1" y="319.6" width="7.9" height="17.0" fill="#50ff80"/>
     <rect x="207.5" y="319.6" width="7.9" height="17.0" fill="#50ff80"/>
     <rect x="215.9" y="319.6" width="7.9" height="17.0" fill="#50ff80"/>
     <rect x="224.3" y="319.6" width="7.9" height="17.0" fill="#50ff80"/>
-    <rect x="232.7" y="321.7" width="7.9" height="14.9" fill="#50ff80"/>
+    <rect x="232.7" y="319.6" width="7.9" height="17.0" fill="#50ff80"/>
     <rect x="241.1" y="319.6" width="7.9" height="17.0" fill="#50ff80"/>
-    <rect x="249.5" y="321.7" width="7.9" height="14.9" fill="#50ff80"/>
-    <rect x="257.9" y="321.7" width="7.9" height="14.9" fill="#50ff80"/>
-    <rect x="266.3" y="321.7" width="7.9" height="14.9" fill="#50ff80"/>
+    <rect x="249.5" y="319.6" width="7.9" height="17.0" fill="#50ff80"/>
+    <rect x="257.9" y="319.6" width="7.9" height="17.0" fill="#50ff80"/>
+    <rect x="266.3" y="319.6" width="7.9" height="17.0" fill="#50ff80"/>
     <line x1="623.0" y1="319.6" x2="623.0" y2="336.4" stroke="#50ff80" stroke-width="1.2"/>
     <line x1="631.4" y1="319.6" x2="631.4" y2="336.4" stroke="#1ed2a5" stroke-width="1.2"/>
     <rect x="635.9" y="319.6" width="7.9" height="17.0" fill="#50ff80"/>
@@ -1587,7 +1609,7 @@
     <text x="114.8" y="601.2" fill="#5c946c">0000:0c:00.0</text>
     <text x="224.0" y="601.2" fill="#50ff80" font-weight="bold">UP 1000M</text>
     <text x="299.6" y="601.2" fill="#c0ffd0">PCIe:x2/x8 RSS:16q Ring:512/8192</text>
-    <text x="576.8" y="601.2" fill="#1ed2a5">RX:121332 TX:1081449</text>
+    <text x="576.8" y="601.2" fill="#1ed2a5">RX:150799 TX:1129434</text>
     <text x="753.2" y="601.2" fill="#50ff80" font-weight="bold">Miss:0 AER:0</text>
     <text x="862.4" y="601.2" fill="#8cffbe">[Shared Switch -&gt; e75]</text>
     <line x1="1185.8" y1="588.4" x2="1185.8" y2="605.2" stroke="#3cff76" stroke-width="1.2"/>
@@ -1596,7 +1618,7 @@
     <text x="114.8" y="618.0" fill="#5c946c">0000:0c:00.1</text>
     <text x="224.0" y="618.0" fill="#50ff80" font-weight="bold">UP 1000M</text>
     <text x="299.6" y="618.0" fill="#c0ffd0">PCIe:x2/x8 RSS:16q Ring:512/8192</text>
-    <text x="576.8" y="618.0" fill="#1ed2a5">RX:1275829 TX:309736</text>
+    <text x="576.8" y="618.0" fill="#1ed2a5">RX:1365523 TX:426016</text>
     <text x="753.2" y="618.0" fill="#50ff80" font-weight="bold">Miss:0 AER:0</text>
     <text x="862.4" y="618.0" fill="#8cffbe">[Shared Switch -&gt; e75]</text>
     <line x1="1185.8" y1="605.2" x2="1185.8" y2="622.0" stroke="#3cff76" stroke-width="1.2"/>
@@ -1745,22 +1767,27 @@
     <text x="22.4" y="668.4" fill="#3cff76" font-weight="bold">[1-5/Tab]</text>
     <text x="106.4" y="668.4" fill="#5c946c">Views</text>
     <text x="165.2" y="668.4" fill="#ff5c57" font-weight="bold">[x]</text>
-    <text x="198.8" y="668.4" fill="#5c946c">Attack Wave</text>
-    <text x="308.0" y="668.4" fill="#50ff80" font-weight="bold">[b]</text>
-    <text x="341.6" y="668.4" fill="#5c946c">Benign Burst</text>
-    <text x="459.2" y="668.4" fill="#1ed2a5" font-weight="bold">[/]</text>
-    <text x="492.8" y="668.4" fill="#5c946c">Filter</text>
-    <text x="560.0" y="668.4" fill="#ebd741" font-weight="bold">[a]</text>
-    <text x="593.6" y="668.4" fill="#5c946c">All/Anom</text>
-    <text x="677.6" y="668.4" fill="#8cffbe" font-weight="bold">[e]</text>
-    <text x="711.2" y="668.4" fill="#5c946c">Export</text>
-    <text x="778.4" y="668.4" fill="#3cff76" font-weight="bold">[t]</text>
-    <text x="812.0" y="668.4" fill="#5c946c">Theme</text>
-    <text x="870.8" y="668.4" fill="#1ed2a5" font-weight="bold">[+/-]</text>
-    <text x="921.2" y="668.4" fill="#5c946c">Speed</text>
-    <text x="980.0" y="668.4" fill="#ebd741" font-weight="bold">[Space]</text>
-    <text x="1047.2" y="668.4" fill="#5c946c">Pause</text>
-    <text x="1106.0" y="668.4" fill="#ff5c57" font-weight="bold">[q]</text>
-    <text x="1139.6" y="668.4" fill="#5c946c">Quit</text>
+    <text x="198.8" y="668.4" fill="#5c946c">Wave</text>
+    <text x="249.2" y="668.4" fill="#50ff80" font-weight="bold">[b]</text>
+    <text x="282.8" y="668.4" fill="#5c946c">Benign</text>
+    <text x="350.0" y="668.4" fill="#ebd741" font-weight="bold">[s]</text>
+    <text x="383.6" y="668.4" fill="#5c946c">Sim:ON</text>
+    <text x="450.8" y="668.4" fill="#1ed2a5" font-weight="bold">[/]</text>
+    <text x="484.4" y="668.4" fill="#5c946c">Filter</text>
+    <text x="551.6" y="668.4" fill="#ebd741" font-weight="bold">[a]</text>
+    <text x="585.2" y="668.4" fill="#5c946c">All/Anom</text>
+    <text x="669.2" y="668.4" fill="#8cffbe" font-weight="bold">[e]</text>
+    <text x="702.8" y="668.4" fill="#5c946c">Export</text>
+    <text x="770.0" y="668.4" fill="#ebd741" font-weight="bold">[[]]</text>
+    <text x="812.0" y="668.4" fill="#5c946c">θ</text>
+    <text x="837.2" y="668.4" fill="#50ff80" font-weight="bold">[c]</text>
+    <text x="870.8" y="668.4" fill="#5c946c">Cal</text>
+    <text x="912.8" y="668.4" fill="#3cff76" font-weight="bold">[d]</text>
+    <text x="946.4" y="668.4" fill="#5c946c">Card</text>
+    <text x="996.8" y="668.4" fill="#3cff76" font-weight="bold">[t]</text>
+    <text x="1030.4" y="668.4" fill="#5c946c">Theme</text>
+    <text x="1089.2" y="668.4" fill="#1ed2a5" font-weight="bold">[+/-]</text>
+    <text x="1139.6" y="668.4" fill="#5c946c">Spd</text>
+    <text x="1181.6" y="668.4" fill="#ebd741" font-weight="bold">[</text>
   </g>
 </svg>

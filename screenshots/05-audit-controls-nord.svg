@@ -52,7 +52,15 @@
     <path d="M 22.4 42.4 L 18.2 42.4 L 18.2 50.8" fill="none" stroke="#88c0d0" stroke-width="1.2"/>
     <text x="30.8" y="46.8" fill="#88c0d0" font-weight="bold">tt-neuro-netsec</text>
     <text x="165.2" y="46.8" fill="#8c98ae">v1.3.0</text>
-    <text x="224.0" y="46.8" fill="#a3be8c" font-weight="bold">[GRAYSKULL SILICON]</text>
+    <text x="224.0" y="46.8" fill="#a3be8c" font-weight="bold">[DUAL 196c]</text>
+    <line x1="324.8" y1="42.4" x2="333.2" y2="42.4" stroke="#88c0d0" stroke-width="1.2"/>
+    <line x1="333.2" y1="42.4" x2="341.6" y2="42.4" stroke="#88c0d0" stroke-width="1.2"/>
+    <line x1="341.6" y1="42.4" x2="350.0" y2="42.4" stroke="#88c0d0" stroke-width="1.2"/>
+    <line x1="350.0" y1="42.4" x2="358.4" y2="42.4" stroke="#88c0d0" stroke-width="1.2"/>
+    <line x1="358.4" y1="42.4" x2="366.8" y2="42.4" stroke="#88c0d0" stroke-width="1.2"/>
+    <line x1="366.8" y1="42.4" x2="375.2" y2="42.4" stroke="#88c0d0" stroke-width="1.2"/>
+    <line x1="375.2" y1="42.4" x2="383.6" y2="42.4" stroke="#88c0d0" stroke-width="1.2"/>
+    <line x1="383.6" y1="42.4" x2="392.0" y2="42.4" stroke="#88c0d0" stroke-width="1.2"/>
     <line x1="392.0" y1="42.4" x2="400.4" y2="42.4" stroke="#88c0d0" stroke-width="1.2"/>
     <line x1="400.4" y1="42.4" x2="408.8" y2="42.4" stroke="#88c0d0" stroke-width="1.2"/>
     <line x1="408.8" y1="42.4" x2="417.2" y2="42.4" stroke="#88c0d0" stroke-width="1.2"/>
@@ -418,8 +426,8 @@
     <text x="602.0" y="214.8" fill="#a3be8c" font-weight="bold">PASS</text>
     <line x1="656.6" y1="202.0" x2="656.6" y2="218.8" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="665.0" y1="202.0" x2="665.0" y2="218.8" stroke="#4c566a" stroke-width="1.2"/>
-    <text x="686.0" y="214.8" fill="#b48ead" font-weight="bold">[e]</text>
-    <text x="719.6" y="214.8" fill="#eceff4">Export filtered alerts -&gt; tt_neuro_alerts.jsonl</text>
+    <text x="686.0" y="214.8" fill="#ebcb8b" font-weight="bold">[s]</text>
+    <text x="719.6" y="214.8" fill="#eceff4">Toggle auto attack simulation (currently: ON)</text>
     <line x1="1185.8" y1="202.0" x2="1185.8" y2="218.8" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="18.2" y1="218.8" x2="18.2" y2="235.6" stroke="#4c566a" stroke-width="1.2"/>
     <text x="22.4" y="231.6" fill="#eceff4">P7: Tiny-Pkt 443 Bypass</text>
@@ -428,8 +436,8 @@
     <text x="602.0" y="231.6" fill="#a3be8c" font-weight="bold">PASS</text>
     <line x1="656.6" y1="218.8" x2="656.6" y2="235.6" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="665.0" y1="218.8" x2="665.0" y2="235.6" stroke="#4c566a" stroke-width="1.2"/>
-    <text x="686.0" y="231.6" fill="#81a1c1" font-weight="bold">[t]</text>
-    <text x="719.6" y="231.6" fill="#eceff4">Cycle color palette (active: Nord)</text>
+    <text x="686.0" y="231.6" fill="#ebcb8b" font-weight="bold">[ / ]</text>
+    <text x="736.4" y="231.6" fill="#eceff4">Tune anomaly threshold θ live (active: 0.52, range</text>
     <line x1="1185.8" y1="218.8" x2="1185.8" y2="235.6" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="18.2" y1="235.6" x2="18.2" y2="252.4" stroke="#4c566a" stroke-width="1.2"/>
     <text x="22.4" y="248.4" fill="#eceff4">P8: Native IPv6 + 802.1Q VLAN</text>
@@ -438,8 +446,7 @@
     <text x="602.0" y="248.4" fill="#a3be8c" font-weight="bold">PASS</text>
     <line x1="656.6" y1="235.6" x2="656.6" y2="252.4" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="665.0" y1="235.6" x2="665.0" y2="252.4" stroke="#4c566a" stroke-width="1.2"/>
-    <text x="686.0" y="248.4" fill="#ebcb8b" font-weight="bold">[/]</text>
-    <text x="719.6" y="248.4" fill="#eceff4">Filter alerts by IP, class, proto, or top feature</text>
+    <text x="669.2" y="248.4" fill="#eceff4">0.10..0.95)</text>
     <line x1="1185.8" y1="235.6" x2="1185.8" y2="252.4" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="18.2" y1="252.4" x2="18.2" y2="269.2" stroke="#4c566a" stroke-width="1.2"/>
     <text x="22.4" y="265.2" fill="#eceff4">Edge Batches (B=1..129 Silicon)</text>
@@ -448,7 +455,8 @@
     <text x="602.0" y="265.2" fill="#a3be8c" font-weight="bold">PASS</text>
     <line x1="656.6" y1="252.4" x2="656.6" y2="269.2" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="665.0" y1="252.4" x2="665.0" y2="269.2" stroke="#4c566a" stroke-width="1.2"/>
-    <text x="669.2" y="265.2" fill="#eceff4">driver</text>
+    <text x="686.0" y="265.2" fill="#a3be8c" font-weight="bold">[c]</text>
+    <text x="719.6" y="265.2" fill="#eceff4">Quick live LAN / baseline calibration (4s TPACKET_V3 on</text>
     <line x1="1185.8" y1="252.4" x2="1185.8" y2="269.2" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="18.2" y1="269.2" x2="18.2" y2="286.0" stroke="#4c566a" stroke-width="1.2"/>
     <text x="22.4" y="282.0" fill="#eceff4">Rust DPI (#![forbid(unsafe)])</text>
@@ -457,65 +465,71 @@
     <text x="602.0" y="282.0" fill="#a3be8c" font-weight="bold">PASS</text>
     <line x1="656.6" y1="269.2" x2="656.6" y2="286.0" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="665.0" y1="269.2" x2="665.0" y2="286.0" stroke="#4c566a" stroke-width="1.2"/>
-    <text x="686.0" y="282.0" fill="#ebcb8b" font-weight="bold">[a]</text>
-    <text x="719.6" y="282.0" fill="#eceff4">Toggle Anomalies-Only vs All Flows in Inspector</text>
+    <text x="669.2" y="282.0" fill="#eceff4">--iface, saves .ttneuro)</text>
     <line x1="1185.8" y1="269.2" x2="1185.8" y2="286.0" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="18.2" y1="286.0" x2="18.2" y2="302.8" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="656.6" y1="286.0" x2="656.6" y2="302.8" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="665.0" y1="286.0" x2="665.0" y2="302.8" stroke="#4c566a" stroke-width="1.2"/>
-    <text x="686.0" y="298.8" fill="#81a1c1" font-weight="bold">[+/-]</text>
-    <text x="736.4" y="298.8" fill="#eceff4">Adjust update speed (active: 450 ms / 2.2 Hz, range</text>
+    <text x="686.0" y="298.8" fill="#88c0d0" font-weight="bold">[d]</text>
+    <text x="719.6" y="298.8" fill="#eceff4">Select scanning card(s) (active: DUAL 196c)</text>
     <line x1="1185.8" y1="286.0" x2="1185.8" y2="302.8" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="18.2" y1="302.8" x2="18.2" y2="319.6" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="656.6" y1="302.8" x2="656.6" y2="319.6" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="665.0" y1="302.8" x2="665.0" y2="319.6" stroke="#4c566a" stroke-width="1.2"/>
-    <text x="669.2" y="315.6" fill="#eceff4">50..3000 ms)</text>
+    <text x="686.0" y="315.6" fill="#b48ead" font-weight="bold">[e]</text>
+    <text x="719.6" y="315.6" fill="#eceff4">Export filtered alerts -&gt; tt_neuro_alerts.jsonl</text>
     <line x1="1185.8" y1="302.8" x2="1185.8" y2="319.6" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="18.2" y1="319.6" x2="18.2" y2="336.4" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="656.6" y1="319.6" x2="656.6" y2="336.4" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="665.0" y1="319.6" x2="665.0" y2="336.4" stroke="#4c566a" stroke-width="1.2"/>
-    <text x="686.0" y="332.4" fill="#88c0d0" font-weight="bold">[Space]</text>
-    <text x="753.2" y="332.4" fill="#eceff4">Pause / Resume live stream</text>
+    <text x="686.0" y="332.4" fill="#81a1c1" font-weight="bold">[t]</text>
+    <text x="719.6" y="332.4" fill="#eceff4">Cycle color palette (active: Nord)</text>
     <line x1="1185.8" y1="319.6" x2="1185.8" y2="336.4" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="18.2" y1="336.4" x2="18.2" y2="353.2" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="656.6" y1="336.4" x2="656.6" y2="353.2" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="665.0" y1="336.4" x2="665.0" y2="353.2" stroke="#4c566a" stroke-width="1.2"/>
-    <text x="686.0" y="349.2" fill="#8c98ae" font-weight="bold">[r]</text>
-    <text x="719.6" y="349.2" fill="#eceff4">Reset counters &amp; alert buffer</text>
+    <text x="686.0" y="349.2" fill="#ebcb8b" font-weight="bold">[/]</text>
+    <text x="719.6" y="349.2" fill="#eceff4">Filter alerts by IP, class, proto, or top feature</text>
     <line x1="1185.8" y1="336.4" x2="1185.8" y2="353.2" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="18.2" y1="353.2" x2="18.2" y2="370.0" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="656.6" y1="353.2" x2="656.6" y2="370.0" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="665.0" y1="353.2" x2="665.0" y2="370.0" stroke="#4c566a" stroke-width="1.2"/>
-    <text x="686.0" y="366.0" fill="#bf616a" font-weight="bold">[q]</text>
-    <text x="719.6" y="366.0" fill="#eceff4">Quit cleanly &amp; restore terminal</text>
+    <text x="669.2" y="366.0" fill="#eceff4">driver</text>
     <line x1="1185.8" y1="353.2" x2="1185.8" y2="370.0" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="18.2" y1="370.0" x2="18.2" y2="386.8" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="656.6" y1="370.0" x2="656.6" y2="386.8" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="665.0" y1="370.0" x2="665.0" y2="386.8" stroke="#4c566a" stroke-width="1.2"/>
+    <text x="686.0" y="382.8" fill="#ebcb8b" font-weight="bold">[a]</text>
+    <text x="719.6" y="382.8" fill="#eceff4">Toggle Anomalies-Only vs All Flows in Inspector</text>
     <line x1="1185.8" y1="370.0" x2="1185.8" y2="386.8" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="18.2" y1="386.8" x2="18.2" y2="403.6" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="656.6" y1="386.8" x2="656.6" y2="403.6" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="665.0" y1="386.8" x2="665.0" y2="403.6" stroke="#4c566a" stroke-width="1.2"/>
-    <text x="677.6" y="399.6" fill="#88c0d0" font-weight="bold">Single-Line Install:</text>
+    <text x="686.0" y="399.6" fill="#81a1c1" font-weight="bold">[+/-]</text>
+    <text x="736.4" y="399.6" fill="#eceff4">Adjust update speed (active: 450 ms / 2.2 Hz, range</text>
     <line x1="1185.8" y1="386.8" x2="1185.8" y2="403.6" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="18.2" y1="403.6" x2="18.2" y2="420.4" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="656.6" y1="403.6" x2="656.6" y2="420.4" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="665.0" y1="403.6" x2="665.0" y2="420.4" stroke="#4c566a" stroke-width="1.2"/>
-    <text x="686.0" y="416.4" fill="#81a1c1">curl -fsSL</text>
+    <text x="669.2" y="416.4" fill="#eceff4">50..3000 ms)</text>
     <line x1="1185.8" y1="403.6" x2="1185.8" y2="420.4" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="18.2" y1="420.4" x2="18.2" y2="437.2" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="656.6" y1="420.4" x2="656.6" y2="437.2" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="665.0" y1="420.4" x2="665.0" y2="437.2" stroke="#4c566a" stroke-width="1.2"/>
-    <text x="669.2" y="433.2" fill="#81a1c1">https://raw.githubusercontent.com/danindiana/tt-neuro-netsec/</text>
+    <text x="686.0" y="433.2" fill="#88c0d0" font-weight="bold">[Space]</text>
+    <text x="753.2" y="433.2" fill="#eceff4">Pause / Resume live stream</text>
     <line x1="1185.8" y1="420.4" x2="1185.8" y2="437.2" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="18.2" y1="437.2" x2="18.2" y2="454.0" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="656.6" y1="437.2" x2="656.6" y2="454.0" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="665.0" y1="437.2" x2="665.0" y2="454.0" stroke="#4c566a" stroke-width="1.2"/>
-    <text x="669.2" y="450.0" fill="#81a1c1">main/install.sh | sh</text>
+    <text x="686.0" y="450.0" fill="#8c98ae" font-weight="bold">[r]</text>
+    <text x="719.6" y="450.0" fill="#eceff4">Reset counters &amp; alert buffer</text>
     <line x1="1185.8" y1="437.2" x2="1185.8" y2="454.0" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="18.2" y1="454.0" x2="18.2" y2="470.8" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="656.6" y1="454.0" x2="656.6" y2="470.8" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="665.0" y1="454.0" x2="665.0" y2="470.8" stroke="#4c566a" stroke-width="1.2"/>
+    <text x="686.0" y="466.8" fill="#bf616a" font-weight="bold">[q]</text>
+    <text x="719.6" y="466.8" fill="#eceff4">Quit cleanly &amp; restore terminal</text>
     <line x1="1185.8" y1="454.0" x2="1185.8" y2="470.8" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="18.2" y1="470.8" x2="18.2" y2="487.6" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="656.6" y1="470.8" x2="656.6" y2="487.6" stroke="#4c566a" stroke-width="1.2"/>
@@ -524,18 +538,22 @@
     <line x1="18.2" y1="487.6" x2="18.2" y2="504.4" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="656.6" y1="487.6" x2="656.6" y2="504.4" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="665.0" y1="487.6" x2="665.0" y2="504.4" stroke="#4c566a" stroke-width="1.2"/>
+    <text x="677.6" y="500.4" fill="#88c0d0" font-weight="bold">Single-Line Install:</text>
     <line x1="1185.8" y1="487.6" x2="1185.8" y2="504.4" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="18.2" y1="504.4" x2="18.2" y2="521.2" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="656.6" y1="504.4" x2="656.6" y2="521.2" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="665.0" y1="504.4" x2="665.0" y2="521.2" stroke="#4c566a" stroke-width="1.2"/>
+    <text x="686.0" y="517.2" fill="#81a1c1">curl -fsSL</text>
     <line x1="1185.8" y1="504.4" x2="1185.8" y2="521.2" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="18.2" y1="521.2" x2="18.2" y2="538.0" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="656.6" y1="521.2" x2="656.6" y2="538.0" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="665.0" y1="521.2" x2="665.0" y2="538.0" stroke="#4c566a" stroke-width="1.2"/>
+    <text x="669.2" y="534.0" fill="#81a1c1">https://raw.githubusercontent.com/danindiana/tt-neuro-netsec/</text>
     <line x1="1185.8" y1="521.2" x2="1185.8" y2="538.0" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="18.2" y1="538.0" x2="18.2" y2="554.8" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="656.6" y1="538.0" x2="656.6" y2="554.8" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="665.0" y1="538.0" x2="665.0" y2="554.8" stroke="#4c566a" stroke-width="1.2"/>
+    <text x="669.2" y="550.8" fill="#81a1c1">main/install.sh | sh</text>
     <line x1="1185.8" y1="538.0" x2="1185.8" y2="554.8" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="18.2" y1="554.8" x2="18.2" y2="571.6" stroke="#4c566a" stroke-width="1.2"/>
     <line x1="656.6" y1="554.8" x2="656.6" y2="571.6" stroke="#4c566a" stroke-width="1.2"/>
@@ -698,22 +716,27 @@
     <text x="22.4" y="668.4" fill="#88c0d0" font-weight="bold">[1-5/Tab]</text>
     <text x="106.4" y="668.4" fill="#8c98ae">Views</text>
     <text x="165.2" y="668.4" fill="#bf616a" font-weight="bold">[x]</text>
-    <text x="198.8" y="668.4" fill="#8c98ae">Attack Wave</text>
-    <text x="308.0" y="668.4" fill="#a3be8c" font-weight="bold">[b]</text>
-    <text x="341.6" y="668.4" fill="#8c98ae">Benign Burst</text>
-    <text x="459.2" y="668.4" fill="#81a1c1" font-weight="bold">[/]</text>
-    <text x="492.8" y="668.4" fill="#8c98ae">Filter</text>
-    <text x="560.0" y="668.4" fill="#ebcb8b" font-weight="bold">[a]</text>
-    <text x="593.6" y="668.4" fill="#8c98ae">All/Anom</text>
-    <text x="677.6" y="668.4" fill="#b48ead" font-weight="bold">[e]</text>
-    <text x="711.2" y="668.4" fill="#8c98ae">Export</text>
-    <text x="778.4" y="668.4" fill="#88c0d0" font-weight="bold">[t]</text>
-    <text x="812.0" y="668.4" fill="#8c98ae">Theme</text>
-    <text x="870.8" y="668.4" fill="#81a1c1" font-weight="bold">[+/-]</text>
-    <text x="921.2" y="668.4" fill="#8c98ae">Speed</text>
-    <text x="980.0" y="668.4" fill="#ebcb8b" font-weight="bold">[Space]</text>
-    <text x="1047.2" y="668.4" fill="#8c98ae">Pause</text>
-    <text x="1106.0" y="668.4" fill="#bf616a" font-weight="bold">[q]</text>
-    <text x="1139.6" y="668.4" fill="#8c98ae">Quit</text>
+    <text x="198.8" y="668.4" fill="#8c98ae">Wave</text>
+    <text x="249.2" y="668.4" fill="#a3be8c" font-weight="bold">[b]</text>
+    <text x="282.8" y="668.4" fill="#8c98ae">Benign</text>
+    <text x="350.0" y="668.4" fill="#ebcb8b" font-weight="bold">[s]</text>
+    <text x="383.6" y="668.4" fill="#8c98ae">Sim:ON</text>
+    <text x="450.8" y="668.4" fill="#81a1c1" font-weight="bold">[/]</text>
+    <text x="484.4" y="668.4" fill="#8c98ae">Filter</text>
+    <text x="551.6" y="668.4" fill="#ebcb8b" font-weight="bold">[a]</text>
+    <text x="585.2" y="668.4" fill="#8c98ae">All/Anom</text>
+    <text x="669.2" y="668.4" fill="#b48ead" font-weight="bold">[e]</text>
+    <text x="702.8" y="668.4" fill="#8c98ae">Export</text>
+    <text x="770.0" y="668.4" fill="#ebcb8b" font-weight="bold">[[]]</text>
+    <text x="812.0" y="668.4" fill="#8c98ae">θ</text>
+    <text x="837.2" y="668.4" fill="#a3be8c" font-weight="bold">[c]</text>
+    <text x="870.8" y="668.4" fill="#8c98ae">Cal</text>
+    <text x="912.8" y="668.4" fill="#88c0d0" font-weight="bold">[d]</text>
+    <text x="946.4" y="668.4" fill="#8c98ae">Card</text>
+    <text x="996.8" y="668.4" fill="#88c0d0" font-weight="bold">[t]</text>
+    <text x="1030.4" y="668.4" fill="#8c98ae">Theme</text>
+    <text x="1089.2" y="668.4" fill="#81a1c1" font-weight="bold">[+/-]</text>
+    <text x="1139.6" y="668.4" fill="#8c98ae">Spd</text>
+    <text x="1181.6" y="668.4" fill="#ebcb8b" font-weight="bold">[</text>
   </g>
 </svg>

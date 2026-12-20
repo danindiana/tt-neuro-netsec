@@ -50,6 +50,7 @@ static void print_usage() {
         << "  audit                   Run built-in adversarial red-team, parser fuzzing & evasion audit\n\n"
         << "COMMON OPTIONS:\n"
         << "  --backend <auto|tt|tt-dual|cpu>   Execution backend (default: auto)\n"
+        << "  --cards <both|0|e150|1|e75|cpu>   Select card(s) to scan with (overrides --device/--dual)\n"
         << "  --device <0|1>                    Primary Tenstorrent PCI device ID (default: 0)\n"
         << "  --kernels <dir>                   Path to RISC-V Tensix kernel directory (default: kernels)\n"
         << "  --model <path>                    Path to .ttneuro weights file (default: models/default.ttneuro)\n"
@@ -67,6 +68,7 @@ static void print_usage() {
 struct CliArgs {
     std::string cmd;
     std::string backend  = "auto";
+    std::string cards;
     int         device   = 0;
     std::string kernels  = "kernels";
     std::string model    = "models/default.ttneuro";
@@ -99,6 +101,7 @@ static CliArgs parse_args(int argc, char** argv) {
             return argv[++i];
         };
         if (s == "--backend")       a.backend  = next();
+        else if (s == "--cards")    a.cards    = next();
         else if (s == "--device")   a.device   = std::stoi(next());
         else if (s == "--kernels")  a.kernels  = next();
         else if (s == "--model")    a.model    = next();
@@ -123,22 +126,37 @@ static CliArgs parse_args(int argc, char** argv) {
 }
 
 static bool init_requested_backend(TTGrayskullBackend& tt, const NeuroEnsembleWeights& w, const CliArgs& a) {
-    if (a.backend == "cpu") return false;
+    std::string eff_backend = a.backend;
+    int eff_dev = a.device;
+    bool force_dual = a.dual;
+    bool force_single = false;
+    if (!a.cards.empty()) {
+        if (a.cards == "cpu") {
+            eff_backend = "cpu";
+        } else if (a.cards == "0" || a.cards == "e150" || a.cards == "dev0") {
+            eff_backend = "tt"; eff_dev = 0; force_single = true; force_dual = false;
+        } else if (a.cards == "1" || a.cards == "e75" || a.cards == "dev1") {
+            eff_backend = "tt"; eff_dev = 1; force_single = true; force_dual = false;
+        } else if (a.cards == "both" || a.cards == "dual" || a.cards == "all" || a.cards == "0,1") {
+            eff_backend = "tt-dual"; eff_dev = 0; force_dual = true;
+        }
+    }
+    if (eff_backend == "cpu") return false;
     if (!TTGrayskullBackend::compiled_with_tt_metal()) {
-        if (a.backend == "tt" || a.backend == "tt-dual") {
+        if (eff_backend == "tt" || eff_backend == "tt-dual") {
             std::cerr << "[warn] Binary compiled without tt-metal; falling back to CPU AVX2 backend.\n";
         }
         return false;
     }
     auto cards = discover_tt_cards();
     if (cards.empty()) {
-        if (a.backend == "tt" || a.backend == "tt-dual") {
+        if (eff_backend == "tt" || eff_backend == "tt-dual") {
             std::cerr << "[warn] No /sys/class/tenstorrent cards detected; falling back to CPU backend.\n";
         }
         return false;
     }
-    bool want_dual = (a.backend == "tt-dual") || a.dual || (a.backend == "auto" && cards.size() >= 2);
-    return tt.init(w, a.device, want_dual, a.kernels);
+    bool want_dual = !force_single && ((eff_backend == "tt-dual") || force_dual || (eff_backend == "auto" && cards.size() >= 2));
+    return tt.init(w, eff_dev, want_dual, a.kernels);
 }
 
 // ============================================================================

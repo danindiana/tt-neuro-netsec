@@ -8,7 +8,7 @@ use std::time::Instant;
 use anyhow::Result;
 
 use crate::cli::Cli;
-use crate::ffi::{CardTelemetry, NeuroEngine, NicTelemetry, Verdict};
+use crate::ffi::{CardScanMode, CardTelemetry, NeuroEngine, NicTelemetry, Verdict};
 use crate::theme::{Theme, ThemeKind};
 
 pub const HISTORY_LEN: usize = 80;
@@ -72,6 +72,8 @@ pub struct App {
     pub version: String,
     pub backend_desc: String,
     pub grayskull_active: bool,
+    pub card_mode: CardScanMode,
+    pub avail_card_mask: i32,
     pub source_label: String,
     pub pcap_path: Option<String>,
     pub iface_name: Option<String>,
@@ -130,16 +132,30 @@ pub struct App {
 
 impl App {
     pub fn new(cli: &Cli) -> Result<Self> {
-        let engine = NeuroEngine::new(
+        let cards_arg = cli.cards.to_ascii_lowercase();
+        let (use_tt, init_dev, init_dual, desired_mode) = match cards_arg.as_str() {
+            "cpu" => (false, 0, false, Some(CardScanMode::CpuOnly)),
+            "0" | "e150" | "dev0" => (true, 0, true, Some(CardScanMode::Card0Only)),
+            "1" | "e75" | "dev1" => (true, 0, true, Some(CardScanMode::Card1Only)),
+            "both" | "dual" | "all" | "0,1" => (true, 0, true, Some(CardScanMode::DualBoth)),
+            _ => (cli.tt, cli.device, !cli.single_card, None),
+        };
+        // Open both cards when dual is possible so live [d] switching between e150/e75/Both is instantaneous!
+        let mut engine = NeuroEngine::new(
             &cli.model,
-            cli.tt,
-            cli.device,
-            !cli.single_card,
+            use_tt,
+            init_dev,
+            init_dual && !cli.single_card,
             &cli.kernels,
         )?;
+        if let Some(m) = desired_mode {
+            let _ = engine.set_card_mode(m);
+        }
         let version = engine.version();
         let backend_desc = engine.backend_description();
         let grayskull_active = engine.is_grayskull_active();
+        let card_mode = engine.card_mode();
+        let avail_card_mask = engine.available_card_mask();
         let (theta, frozen) = engine.homeostasis();
         let cards = NeuroEngine::read_cards_telemetry();
         let nics = NeuroEngine::read_x540_telemetry();
@@ -158,6 +174,8 @@ impl App {
             version,
             backend_desc,
             grayskull_active,
+            card_mode,
+            avail_card_mask,
             source_label,
             pcap_path: cli.pcap.clone(),
             iface_name: cli.iface.clone(),
@@ -500,6 +518,40 @@ impl App {
             Err(e) => {
                 self.status_banner = format!("[CALIBRATE] {e}");
             }
+        }
+    }
+
+    /// Press 'd' -> cycle active scanning card(s): DualBoth -> Card0 (e150) -> Card1 (e75) -> CPU
+    pub fn cycle_card_mode(&mut self) {
+        let mask = self.avail_card_mask;
+        let mut candidates = Vec::new();
+        if (mask & 3) == 3 {
+            candidates.push(CardScanMode::DualBoth);
+        }
+        if (mask & 1) != 0 {
+            candidates.push(CardScanMode::Card0Only);
+        }
+        if (mask & 2) != 0 {
+            candidates.push(CardScanMode::Card1Only);
+        }
+        candidates.push(CardScanMode::CpuOnly);
+
+        if candidates.len() <= 1 {
+            self.status_banner =
+                "Card switch unavailable in CPU-only build (launch bin/tt-neuro-tui-tt --tt to select e150 / e75 / Both)"
+                    .to_string();
+            return;
+        }
+        let pos = candidates.iter().position(|&m| m == self.card_mode).unwrap_or(0);
+        let next = candidates[(pos + 1) % candidates.len()];
+        if self.engine.set_card_mode(next) {
+            self.card_mode = self.engine.card_mode();
+            self.grayskull_active = self.engine.is_grayskull_active();
+            self.backend_desc = self.engine.backend_description();
+            self.status_banner = format!(
+                "Active scanner switched -> {} [press 'd' to cycle]",
+                self.card_mode.label()
+            );
         }
     }
 

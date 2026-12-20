@@ -50,6 +50,13 @@
 
 namespace netsec {
 
+enum class CardSelectMode : int {
+    CpuOnly   = 0,
+    Card0Only = 1,
+    Card1Only = 2,
+    DualBoth  = 3,
+};
+
 struct BackendRunStats {
     std::string mode_name = "cpu";
     uint32_t    batch_size = 0;
@@ -86,6 +93,9 @@ public:
     static bool compiled_with_tt_metal() { return false; }
     bool is_ready() const { return false; }
     bool is_dual_card() const { return false; }
+    CardSelectMode active_mode() const { return CardSelectMode::CpuOnly; }
+    int available_card_mask() const { return 0; }
+    bool set_active_mode(CardSelectMode m) { return m == CardSelectMode::CpuOnly; }
     std::string describe() const { return "CPU-only build (compile with 'make tt' for Tenstorrent Grayskull)"; }
     bool init(const NeuroEnsembleWeights&, int = 0, bool = false, const std::string& = "kernels") { return false; }
     void upload_weights(const NeuroEnsembleWeights&) {}
@@ -208,11 +218,12 @@ class TTGrayskullBackend {
 
     int lock_fd_ = -1;
     std::map<chip_id_t, IDevice*> dev_map_;
-    CardContext card0_;
-    CardContext card1_;
-    bool        dual_card_ = false;
-    bool        ready_     = false;
-    std::string kernel_dir_ = "kernels";
+    CardContext    card0_;
+    CardContext    card1_;
+    bool           dual_card_ = false;
+    bool           ready_     = false;
+    CardSelectMode active_mode_ = CardSelectMode::CpuOnly;
+    std::string    kernel_dir_ = "kernels";
 
     std::string lif_reader_, lif_compute_, lif_writer_;
     std::string lsm_reader_, lsm_compute_, lsm_writer_;
@@ -635,20 +646,63 @@ public:
     static bool compiled_with_tt_metal() { return true; }
     bool is_ready() const { return ready_; }
     bool is_dual_card() const { return dual_card_; }
+    CardSelectMode active_mode() const { return active_mode_; }
+
+    int available_card_mask() const {
+        if (!ready_) return 0;
+        int mask = 0;
+        if (card0_.dev && card0_.dev_id >= 0 && card0_.dev_id < 8) mask |= (1 << card0_.dev_id);
+        if (card1_.dev && card1_.dev_id >= 0 && card1_.dev_id < 8) mask |= (1 << card1_.dev_id);
+        return mask;
+    }
+
+    bool set_active_mode(CardSelectMode mode) {
+        if (mode == CardSelectMode::CpuOnly) {
+            active_mode_ = CardSelectMode::CpuOnly;
+            return true;
+        }
+        if (!ready_) return false;
+        int mask = available_card_mask();
+        if (mode == CardSelectMode::Card0Only && (mask & 1)) {
+            active_mode_ = CardSelectMode::Card0Only;
+            return true;
+        }
+        if (mode == CardSelectMode::Card1Only && (mask & 2)) {
+            active_mode_ = CardSelectMode::Card1Only;
+            return true;
+        }
+        if (mode == CardSelectMode::DualBoth && (mask & 3) == 3) {
+            active_mode_ = CardSelectMode::DualBoth;
+            return true;
+        }
+        return false;
+    }
 
     std::string describe() const {
         if (!ready_) return "Tenstorrent Grayskull backend (uninitialized)";
-        auto g0 = card0_.dev->compute_with_storage_grid_size();
-        std::string s = "Grayskull dev" + std::to_string(card0_.dev_id) + " (" +
-                        std::to_string(g0.x) + "x" + std::to_string(g0.y) + "=" +
-                        std::to_string(g0.x * g0.y) + "c)";
-        if (dual_card_ && card1_.dev) {
-            auto g1 = card1_.dev->compute_with_storage_grid_size();
-            s += " + dev" + std::to_string(card1_.dev_id) + " (" +
-                 std::to_string(g1.x) + "x" + std::to_string(g1.y) + "=" +
-                 std::to_string(g1.x * g1.y) + "c) [DUAL-CARD 196-CORE BALANCED 58/42]";
+        if (active_mode_ == CardSelectMode::CpuOnly) {
+            return "Portable CPU AVX2 [GRAYSKULL CARDS ON STANDBY]";
         }
-        return s;
+        auto fmt_card = [](const CardContext& cc) {
+            auto g = cc.dev->compute_with_storage_grid_size();
+            return "Grayskull dev" + std::to_string(cc.dev_id) + " (" +
+                   std::to_string(g.x) + "x" + std::to_string(g.y) + "=" +
+                   std::to_string(g.x * g.y) + "c)";
+        };
+        if (active_mode_ == CardSelectMode::DualBoth && dual_card_ && card0_.dev && card1_.dev) {
+            return fmt_card(card0_) + " + dev" + std::to_string(card1_.dev_id) + " (" +
+                   std::to_string(card1_.dev->compute_with_storage_grid_size().x) + "x" +
+                   std::to_string(card1_.dev->compute_with_storage_grid_size().y) + "=" +
+                   std::to_string(card1_.dev->compute_with_storage_grid_size().x *
+                                  card1_.dev->compute_with_storage_grid_size().y) +
+                   "c) [DUAL-CARD 196-CORE BALANCED 58/42]";
+        }
+        if (active_mode_ == CardSelectMode::Card1Only) {
+            const CardContext& cc = (card1_.dev && card1_.dev_id == 1) ? card1_ : card0_;
+            return fmt_card(cc) + " [CARD 1 SOLO — e75]";
+        }
+        const CardContext& cc = (card0_.dev && card0_.dev_id == 0) ? card0_ : card1_;
+        return fmt_card(cc) + " [CARD 0 SOLO — e150]";
     }
 
     bool init(const NeuroEnsembleWeights& w, int primary_dev = 0, bool enable_dual = true,
@@ -707,6 +761,9 @@ public:
 
         upload_weights(w);
         ready_ = true;
+        active_mode_ = dual_card_
+            ? CardSelectMode::DualBoth
+            : (card0_.dev_id == 1 ? CardSelectMode::Card1Only : CardSelectMode::Card0Only);
         return true;
     }
 
@@ -732,11 +789,31 @@ public:
         if (!ready_) throw std::runtime_error("TTGrayskullBackend not initialized");
         if (batch.empty()) return {};
 
+        if (active_mode_ == CardSelectMode::CpuOnly) {
+            auto t0 = Clock::now();
+            auto out = eng.evaluate_batch_cpu(batch, false, update_homeostasis);
+            if (stats) {
+                stats->mode_name    = "cpu_avx2";
+                stats->batch_size   = static_cast<uint32_t>(batch.size());
+                stats->padded_batch = static_cast<uint32_t>(batch.size());
+                stats->total_ms     = ms_since(t0);
+            }
+            return out;
+        }
+
         const auto& w = eng.weights();
         const uint32_t B = static_cast<uint32_t>(batch.size());
         auto t_all = Clock::now();
+        bool run_dual = (active_mode_ == CardSelectMode::DualBoth) && dual_card_ && card1_.dev;
+        CardContext* solo_ctx = &card0_;
+        if (active_mode_ == CardSelectMode::Card1Only) {
+            solo_ctx = (card1_.dev && card1_.dev_id == 1) ? &card1_ : &card0_;
+        } else if (active_mode_ == CardSelectMode::Card0Only) {
+            solo_ctx = (card0_.dev && card0_.dev_id == 0) ? &card0_ : (card1_.dev ? &card1_ : &card0_);
+        }
+
         if (stats) {
-            stats->mode_name   = dual_card_ ? "grayskull_dual_196c" : ("grayskull_dev" + std::to_string(card0_.dev_id));
+            stats->mode_name   = run_dual ? "grayskull_dual_196c" : ("grayskull_dev" + std::to_string(solo_ctx->dev_id));
             stats->batch_size  = B;
             stats->card0_start = read_tt_card_telemetry(card0_.dev_id);
             if (dual_card_) stats->card1_start = read_tt_card_telemetry(card1_.dev_id);
@@ -744,7 +821,7 @@ public:
 
         std::vector<float> s_snn(B), s_lsm(B), s_ae(B), s_hdc(B), ae_pf(B * FEATURE_DIM), s_dpi(B);
 
-        if (dual_card_ && card1_.dev && B >= 64) {
+        if (run_dual && B >= 64) {
             // Heterogeneous 58% e150 (108c) / 42% e75 (88c) tile-aligned split!
             uint32_t b0 = ((static_cast<uint32_t>(std::round(B * 0.58)) + TILE_SZ - 1) / TILE_SZ) * TILE_SZ;
             if (b0 >= B) b0 = (B / 2);
@@ -761,7 +838,7 @@ public:
             collect_slice_scores(sl1, w, s_snn, s_lsm, s_ae, s_hdc, ae_pf);
             if (stats) stats->padded_batch = sl0.M_pad + sl1.M_pad;
         } else {
-            InFlightSlice sl0 = enqueue_card_slice(card0_, eng, batch, 0, B);
+            InFlightSlice sl0 = enqueue_card_slice(*solo_ctx, eng, batch, 0, B);
             for (uint32_t b = 0; b < B; ++b) s_dpi[b] = evaluate_dpi_spectral_expert(batch[b]);
             collect_slice_scores(sl0, w, s_snn, s_lsm, s_ae, s_hdc, ae_pf);
             if (stats) stats->padded_batch = sl0.M_pad;

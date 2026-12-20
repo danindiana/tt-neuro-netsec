@@ -116,6 +116,9 @@ extern "C" {
         out_theta: *mut f32,
     ) -> c_int;
     fn tt_neuro_is_grayskull_active(ctx: *mut TtNeuroCtx) -> c_int;
+    fn tt_neuro_set_card_mode(ctx: *mut TtNeuroCtx, mode: c_int) -> c_int;
+    fn tt_neuro_get_card_mode(ctx: *mut TtNeuroCtx) -> c_int;
+    fn tt_neuro_get_available_card_mask(ctx: *mut TtNeuroCtx) -> c_int;
     fn tt_neuro_backend_describe(ctx: *mut TtNeuroCtx, buf: *mut c_char, buf_len: usize) -> c_int;
     fn tt_neuro_read_telemetry(dev_id: c_int, out: *mut TtNeuroTelemetryC) -> c_int;
     fn tt_neuro_read_x540_telemetry(out_arr: *mut TtNeuroNicTelemetryC, max_out: usize) -> usize;
@@ -179,6 +182,51 @@ pub struct Verdict {
     pub p_dpi: f32,
     pub top_features: [String; 3],
     pub vote_mask: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CardScanMode {
+    CpuOnly = 0,
+    Card0Only = 1,
+    Card1Only = 2,
+    DualBoth = 3,
+}
+
+impl CardScanMode {
+    pub fn from_raw(v: i32) -> Self {
+        match v {
+            1 => Self::Card0Only,
+            2 => Self::Card1Only,
+            3 => Self::DualBoth,
+            _ => Self::CpuOnly,
+        }
+    }
+
+    pub fn badge(self) -> &'static str {
+        match self {
+            Self::DualBoth => "DUAL 196c",
+            Self::Card0Only => "CARD 0: e150",
+            Self::Card1Only => "CARD 1: e75",
+            Self::CpuOnly => "CPU AVX2",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::DualBoth => "Both Cards (e150 108c + e75 88c = 196 cores)",
+            Self::Card0Only => "Card 0 Solo (Grayskull e150, 108 cores)",
+            Self::Card1Only => "Card 1 Solo (Grayskull e75, 88 cores)",
+            Self::CpuOnly => "CPU AVX2 (Grayskull cards on standby)",
+        }
+    }
+
+    pub fn uses_card0(self) -> bool {
+        matches!(self, Self::Card0Only | Self::DualBoth)
+    }
+
+    pub fn uses_card1(self) -> bool {
+        matches!(self, Self::Card1Only | Self::DualBoth)
+    }
 }
 
 #[derive(Debug, Clone, Default)]
@@ -260,6 +308,18 @@ impl NeuroEngine {
 
     pub fn is_grayskull_active(&self) -> bool {
         unsafe { tt_neuro_is_grayskull_active(self.ctx) != 0 }
+    }
+
+    pub fn card_mode(&self) -> CardScanMode {
+        CardScanMode::from_raw(unsafe { tt_neuro_get_card_mode(self.ctx) })
+    }
+
+    pub fn available_card_mask(&self) -> i32 {
+        unsafe { tt_neuro_get_available_card_mask(self.ctx) }
+    }
+
+    pub fn set_card_mode(&mut self, mode: CardScanMode) -> bool {
+        unsafe { tt_neuro_set_card_mode(self.ctx, mode as c_int) == 0 }
     }
 
     pub fn homeostasis(&self) -> (f32, bool) {

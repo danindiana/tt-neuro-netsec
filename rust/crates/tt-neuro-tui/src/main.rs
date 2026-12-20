@@ -201,6 +201,7 @@ fn main() -> Result<()> {
                         KeyCode::Char('e') => app.export_alerts_jsonl(),
                         KeyCode::Char('t') => app.cycle_theme(),
                         KeyCode::Char('s') => app.toggle_sim_attacks(),
+                        KeyCode::Char('d') => app.cycle_card_mode(),
                         KeyCode::Char('[') => app.adjust_threshold(-0.02),
                         KeyCode::Char(']') => app.adjust_threshold(0.02),
                         KeyCode::Char('c') => {
@@ -351,6 +352,10 @@ mod tests {
         assert!((app.homeostasis_theta - t0).abs() < 0.01);
         app.quick_calibrate();
         assert!(!app.homeostasis_frozen);
+
+        // Card mode cycling (safe no-op on CPU-only build; cycles e150/e75/Both on silicon)
+        app.cycle_card_mode();
+        assert!(!app.status_banner.is_empty());
     }
 
     #[test]

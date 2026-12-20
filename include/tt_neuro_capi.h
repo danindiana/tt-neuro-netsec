@@ -63,6 +63,10 @@ int tt_neuro_calibrate_live(tt_neuro_ctx_t* ctx, const char* iface, double durat
                             uint32_t workers, const char* save_path,
                             uint32_t* out_flows, float* out_theta);
 int tt_neuro_is_grayskull_active(tt_neuro_ctx_t* ctx);
+/* Card selection mode: 0=CPU, 1=Card0(e150), 2=Card1(e75), 3=DualBoth(196c) */
+int tt_neuro_set_card_mode(tt_neuro_ctx_t* ctx, int mode);
+int tt_neuro_get_card_mode(tt_neuro_ctx_t* ctx);
+int tt_neuro_get_available_card_mask(tt_neuro_ctx_t* ctx);
 int tt_neuro_backend_describe(tt_neuro_ctx_t* ctx, char* buf, size_t buf_len);
 
 /* Evaluate raw 64-D feature matrix directly (B rows x 64 floats) */

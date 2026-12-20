@@ -98,10 +98,12 @@ tt-neuro-ctl serve-metrics --port 9199
 tt-neuro-tui
 tt-neuro-tui --no-sim-attacks
 
-# Live Dual-Card Tenstorrent Grayskull 196-Core hardware TUI (simulated or live Intel X540-T2 NIC!)
+# Live Dual-Card Tenstorrent Grayskull 196-Core hardware TUI (choose card 0 e150, card 1 e75, or both!)
 export TT_METAL_HOME="/path/to/tt-metal" ARCH_NAME="grayskull"
-./bin/tt-neuro-tui-tt --tt --theme phosphor --tab silicon
-sudo -E ./bin/tt-neuro-tui-tt --tt --iface enp12s0f0 --fanout 4 --tab silicon
+./bin/tt-neuro-tui-tt --cards both --theme phosphor --tab silicon
+./bin/tt-neuro-tui-tt --cards e150     # Card 0 solo (108 cores)
+./bin/tt-neuro-tui-tt --cards e75      # Card 1 solo (88 cores, 26W efficiency champion)
+sudo -E ./bin/tt-neuro-tui-tt --cards both --iface enp12s0f0 --fanout 4 --tab silicon
 
 # Inspect a real PCAP capture interactively
 tt-neuro-tui --pcap capture.pcap --tab alerts --theme cyberpunk
@@ -122,6 +124,7 @@ tt-neuro-tui --export-svg screenshots/
 | `s` | Toggle automatic attack/anomaly simulation **ON / OFF** (also `--no-sim-attacks` CLI flag) |
 | `[` / `]` | Lower / raise live anomaly threshold `θ` (`0.10` .. `0.95`, ±`0.02` steps) |
 | `c` | Quick live LAN / baseline recalibration (`4s` `TPACKET_V3` on `--iface`, uploads to Grayskull & saves `models/lan_calibrated.ttneuro`) |
+| `d` | Switch active scanning card(s) live: **Both (196c)** / **Card 0 (`e150` 108c)** / **Card 1 (`e75` 88c)** / **CPU** (also `--cards <both\|0\|e150\|1\|e75\|cpu>`) |
 | `e` | Export currently filtered alerts to JSONL (`--export-jsonl`) |
 | `t` | Cycle color theme (`Tenstorrent` / `Cyberpunk` / `Phosphor` / `Dracula` / `Nord`) |
 | `+` / `-` | Increase / decrease live update speed (`50 ms` .. `3000 ms`, `20.0 Hz` .. `0.3 Hz`) |

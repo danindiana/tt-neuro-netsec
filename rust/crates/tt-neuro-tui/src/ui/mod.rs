@@ -65,11 +65,7 @@ fn draw_header(frame: &mut Frame, app: &App, area: Rect) {
         .map(|t| Line::from(Span::styled(*t, Style::default().fg(th.fg))))
         .collect();
 
-    let badge = if app.grayskull_active {
-        "GRAYSKULL SILICON"
-    } else {
-        "CPU AVX2"
-    };
+    let badge = app.card_mode.badge();
     let tabs = Tabs::new(titles)
         .select(app.tab as usize)
         .block(
@@ -175,6 +171,8 @@ fn draw_footer(frame: &mut Frame, app: &App, area: Rect) {
         Span::styled(" θ  ", Style::default().fg(th.muted)),
         Span::styled("[c]", Style::default().fg(th.ok).add_modifier(Modifier::BOLD)),
         Span::styled(" Cal  ", Style::default().fg(th.muted)),
+        Span::styled("[d]", Style::default().fg(th.primary).add_modifier(Modifier::BOLD)),
+        Span::styled(" Card  ", Style::default().fg(th.muted)),
         Span::styled("[t]", Style::default().fg(th.primary).add_modifier(Modifier::BOLD)),
         Span::styled(" Theme  ", Style::default().fg(th.muted)),
         Span::styled("[+/-]", Style::default().fg(th.secondary).add_modifier(Modifier::BOLD)),
@@ -192,7 +190,7 @@ fn draw_footer(frame: &mut Frame, app: &App, area: Rect) {
 fn draw_help_modal(frame: &mut Frame, app: &App, area: Rect) {
     let th = app.theme;
     let w = area.width.min(68);
-    let h = area.height.min(22);
+    let h = area.height.min(23);
     let popup = Rect::new(
         area.x + area.width.saturating_sub(w) / 2,
         area.y + area.height.saturating_sub(h) / 2,
@@ -212,6 +210,7 @@ fn draw_help_modal(frame: &mut Frame, app: &App, area: Rect) {
         Line::from("  s                       Toggle automatic attack simulation ON / OFF"),
         Line::from("  [ / ]                   Lower / raise anomaly threshold θ (0.10..0.95)"),
         Line::from("  c                       Quick live LAN / baseline recalibration (saves .ttneuro)"),
+        Line::from("  d                       Select scanning card(s): Dual 196c / Card 0 e150 / Card 1 e75 / CPU"),
         Line::from("  e                       Export filtered alerts to JSONL"),
         Line::from("  t                       Cycle theme (Tenstorrent/Cyberpunk/Phosphor/Dracula/Nord)"),
         Line::from("  + / -                   Increase / decrease live update speed (50ms..3000ms)"),

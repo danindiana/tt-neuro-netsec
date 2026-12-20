@@ -230,7 +230,28 @@ int tt_neuro_calibrate_live(tt_neuro_ctx_t* ctx, const char* iface, double durat
 
 int tt_neuro_is_grayskull_active(tt_neuro_ctx_t* ctx) {
     if (!ctx) return 0;
-    return (ctx->use_tt && ctx->tt_backend.is_ready()) ? 1 : 0;
+    return (ctx->use_tt && ctx->tt_backend.is_ready() &&
+            ctx->tt_backend.active_mode() != netsec::CardSelectMode::CpuOnly) ? 1 : 0;
+}
+
+int tt_neuro_set_card_mode(tt_neuro_ctx_t* ctx, int mode) {
+    if (!ctx) return -1;
+    if (mode < 0 || mode > 3) return -2;
+    auto m = static_cast<netsec::CardSelectMode>(mode);
+    if (!ctx->use_tt || !ctx->tt_backend.is_ready()) {
+        return (m == netsec::CardSelectMode::CpuOnly) ? 0 : 1;
+    }
+    return ctx->tt_backend.set_active_mode(m) ? 0 : 1;
+}
+
+int tt_neuro_get_card_mode(tt_neuro_ctx_t* ctx) {
+    if (!ctx || !ctx->use_tt || !ctx->tt_backend.is_ready()) return 0;
+    return static_cast<int>(ctx->tt_backend.active_mode());
+}
+
+int tt_neuro_get_available_card_mask(tt_neuro_ctx_t* ctx) {
+    if (!ctx || !ctx->use_tt || !ctx->tt_backend.is_ready()) return 0;
+    return ctx->tt_backend.available_card_mask();
 }
 
 int tt_neuro_backend_describe(tt_neuro_ctx_t* ctx, char* buf, size_t buf_len) {
