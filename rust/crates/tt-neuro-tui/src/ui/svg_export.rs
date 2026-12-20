@@ -331,7 +331,8 @@ pub fn export_all_screenshots(app: &mut App, out_dir: &str) -> Result<()> {
         ("02-alerts-forensics-cyberpunk.svg", ActiveTab::Alerts, ThemeKind::Cyberpunk),
         ("03-experts-dracula.svg", ActiveTab::Experts, ThemeKind::Dracula),
         ("04-grayskull-silicon-phosphor.svg", ActiveTab::Silicon, ThemeKind::Phosphor),
-        ("05-audit-controls-nord.svg", ActiveTab::AuditHelp, ThemeKind::Nord),
+        ("05-nic-telemetry-tenstorrent.svg", ActiveTab::Nics, ThemeKind::Tenstorrent),
+        ("06-audit-controls-nord.svg", ActiveTab::AuditHelp, ThemeKind::Nord),
     ];
     for (fname, tab, tk) in specs {
         app.tab = tab;

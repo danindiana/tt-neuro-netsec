@@ -158,7 +158,9 @@
     <line x1="362.6" y1="50.8" x2="362.6" y2="67.6" stroke="#30363d" stroke-width="1.2"/>
     <text x="383.6" y="63.6" fill="#e6edf3">4:Silicon</text>
     <line x1="480.2" y1="50.8" x2="480.2" y2="67.6" stroke="#30363d" stroke-width="1.2"/>
-    <text x="501.2" y="63.6" fill="#e6edf3">5:Audit</text>
+    <text x="501.2" y="63.6" fill="#e6edf3">5:NICs</text>
+    <line x1="572.6" y1="50.8" x2="572.6" y2="67.6" stroke="#30363d" stroke-width="1.2"/>
+    <text x="593.6" y="63.6" fill="#e6edf3">6:Audit</text>
     <line x1="833.0" y1="50.8" x2="833.0" y2="67.6" stroke="#58a6ff" stroke-width="1.2"/>
     <line x1="841.4" y1="50.8" x2="841.4" y2="67.6" stroke="#30363d" stroke-width="1.2"/>
     <text x="854.0" y="63.6" fill="#0d1117" font-weight="bold">LIVE</text>
@@ -317,79 +319,68 @@
     <line x1="182.0" y1="92.8" x2="190.4" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
     <line x1="190.4" y1="92.8" x2="198.8" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
     <line x1="198.8" y1="92.8" x2="207.2" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="207.2" y1="92.8" x2="215.6" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="215.6" y1="92.8" x2="224.0" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="224.0" y1="92.8" x2="232.4" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="232.4" y1="92.8" x2="240.8" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
-    <path d="M 240.8 92.8 L 245.0 92.8 L 245.0 101.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
-    <path d="M 257.6 92.8 L 253.4 92.8 L 253.4 101.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
-    <text x="266.0" y="97.2" fill="#8b949e">Traffic Inspected</text>
-    <line x1="417.2" y1="92.8" x2="425.6" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="425.6" y1="92.8" x2="434.0" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="434.0" y1="92.8" x2="442.4" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="442.4" y1="92.8" x2="450.8" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="450.8" y1="92.8" x2="459.2" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="459.2" y1="92.8" x2="467.6" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="467.6" y1="92.8" x2="476.0" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
-    <path d="M 476.0 92.8 L 480.2 92.8 L 480.2 101.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
-    <path d="M 492.8 92.8 L 488.6 92.8 L 488.6 101.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
-    <text x="501.2" y="97.2" fill="#8b949e">Anomalies Caught</text>
-    <line x1="644.0" y1="92.8" x2="652.4" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="652.4" y1="92.8" x2="660.8" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="660.8" y1="92.8" x2="669.2" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="669.2" y1="92.8" x2="677.6" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="677.6" y1="92.8" x2="686.0" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="686.0" y1="92.8" x2="694.4" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="694.4" y1="92.8" x2="702.8" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="702.8" y1="92.8" x2="711.2" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
-    <path d="M 711.2 92.8 L 715.4 92.8 L 715.4 101.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
-    <path d="M 728.0 92.8 L 723.8 92.8 L 723.8 101.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
-    <text x="736.4" y="97.2" fill="#8b949e">CUSUM Homeostasis</text>
-    <line x1="887.6" y1="92.8" x2="896.0" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="896.0" y1="92.8" x2="904.4" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="904.4" y1="92.8" x2="912.8" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="912.8" y1="92.8" x2="921.2" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="921.2" y1="92.8" x2="929.6" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="929.6" y1="92.8" x2="938.0" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="938.0" y1="92.8" x2="946.4" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
-    <path d="M 946.4 92.8 L 950.6 92.8 L 950.6 101.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
-    <path d="M 963.2 92.8 L 959.0 92.8 L 959.0 101.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
-    <text x="971.6" y="97.2" fill="#8b949e">Tenstorrent Silicon</text>
-    <line x1="1139.6" y1="92.8" x2="1148.0" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="1148.0" y1="92.8" x2="1156.4" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="1156.4" y1="92.8" x2="1164.8" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
+    <path d="M 207.2 92.8 L 211.4 92.8 L 211.4 101.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
+    <path d="M 224.0 92.8 L 219.8 92.8 L 219.8 101.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
+    <text x="232.4" y="97.2" fill="#8b949e">Traffic Inspected</text>
+    <line x1="383.6" y1="92.8" x2="392.0" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
+    <line x1="392.0" y1="92.8" x2="400.4" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
+    <line x1="400.4" y1="92.8" x2="408.8" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
+    <path d="M 408.8 92.8 L 413.0 92.8 L 413.0 101.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
+    <path d="M 425.6 92.8 L 421.4 92.8 L 421.4 101.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
+    <text x="434.0" y="97.2" fill="#8b949e">Anomalies Caught</text>
+    <line x1="576.8" y1="92.8" x2="585.2" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
+    <line x1="585.2" y1="92.8" x2="593.6" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
+    <line x1="593.6" y1="92.8" x2="602.0" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
+    <path d="M 602.0 92.8 L 606.2 92.8 L 606.2 101.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
+    <path d="M 618.8 92.8 L 614.6 92.8 L 614.6 101.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
+    <text x="627.2" y="97.2" fill="#8b949e">CUSUM Homeostasis</text>
+    <line x1="778.4" y1="92.8" x2="786.8" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
+    <line x1="786.8" y1="92.8" x2="795.2" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
+    <line x1="795.2" y1="92.8" x2="803.6" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
+    <path d="M 803.6 92.8 L 807.8 92.8 L 807.8 101.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
+    <path d="M 820.4 92.8 L 816.2 92.8 L 816.2 101.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
+    <text x="828.8" y="97.2" fill="#8b949e">Tenstorrent Silicon</text>
+    <path d="M 996.8 92.8 L 1001.0 92.8 L 1001.0 101.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
+    <path d="M 1013.6 92.8 L 1009.4 92.8 L 1009.4 101.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
+    <text x="1022.0" y="97.2" fill="#8b949e">NIC Wire I/O [5]</text>
     <line x1="1164.8" y1="92.8" x2="1173.2" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
     <line x1="1173.2" y1="92.8" x2="1181.6" y2="92.8" stroke="#30363d" stroke-width="1.2"/>
     <path d="M 1181.6 92.8 L 1185.8 92.8 L 1185.8 101.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
     <line x1="18.2" y1="101.2" x2="18.2" y2="118.0" stroke="#30363d" stroke-width="1.2"/>
-    <text x="22.4" y="114.0" fill="#58a6ff" font-weight="bold">27899 flows/s</text>
-    <line x1="245.0" y1="101.2" x2="245.0" y2="118.0" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="253.4" y1="101.2" x2="253.4" y2="118.0" stroke="#30363d" stroke-width="1.2"/>
-    <text x="257.6" y="114.0" fill="#39c5cf" font-weight="bold">1785 flows</text>
-    <line x1="480.2" y1="101.2" x2="480.2" y2="118.0" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="488.6" y1="101.2" x2="488.6" y2="118.0" stroke="#30363d" stroke-width="1.2"/>
-    <text x="492.8" y="114.0" fill="#3fb950" font-weight="bold">611 alerts</text>
-    <line x1="715.4" y1="101.2" x2="715.4" y2="118.0" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="723.8" y1="101.2" x2="723.8" y2="118.0" stroke="#30363d" stroke-width="1.2"/>
-    <text x="728.0" y="114.0" fill="#d29922" font-weight="bold">FROZEN (GUARD)</text>
-    <line x1="950.6" y1="101.2" x2="950.6" y2="118.0" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="959.0" y1="101.2" x2="959.0" y2="118.0" stroke="#30363d" stroke-width="1.2"/>
-    <text x="963.2" y="114.0" fill="#3fb950" font-weight="bold">2 Cards | 68W</text>
+    <text x="22.4" y="114.0" fill="#58a6ff" font-weight="bold">28164 flows/s</text>
+    <line x1="211.4" y1="101.2" x2="211.4" y2="118.0" stroke="#30363d" stroke-width="1.2"/>
+    <line x1="219.8" y1="101.2" x2="219.8" y2="118.0" stroke="#30363d" stroke-width="1.2"/>
+    <text x="224.0" y="114.0" fill="#39c5cf" font-weight="bold">1785 flows</text>
+    <line x1="413.0" y1="101.2" x2="413.0" y2="118.0" stroke="#30363d" stroke-width="1.2"/>
+    <line x1="421.4" y1="101.2" x2="421.4" y2="118.0" stroke="#30363d" stroke-width="1.2"/>
+    <text x="425.6" y="114.0" fill="#3fb950" font-weight="bold">611 alerts</text>
+    <line x1="606.2" y1="101.2" x2="606.2" y2="118.0" stroke="#30363d" stroke-width="1.2"/>
+    <line x1="614.6" y1="101.2" x2="614.6" y2="118.0" stroke="#30363d" stroke-width="1.2"/>
+    <text x="618.8" y="114.0" fill="#d29922" font-weight="bold">FROZEN (GUARD)</text>
+    <line x1="807.8" y1="101.2" x2="807.8" y2="118.0" stroke="#30363d" stroke-width="1.2"/>
+    <line x1="816.2" y1="101.2" x2="816.2" y2="118.0" stroke="#30363d" stroke-width="1.2"/>
+    <text x="820.4" y="114.0" fill="#3fb950" font-weight="bold">2 Cards | 67W</text>
+    <line x1="1001.0" y1="101.2" x2="1001.0" y2="118.0" stroke="#30363d" stroke-width="1.2"/>
+    <line x1="1009.4" y1="101.2" x2="1009.4" y2="118.0" stroke="#30363d" stroke-width="1.2"/>
+    <text x="1013.6" y="114.0" fill="#3fb950" font-weight="bold">2/4 UP | 0 bps</text>
     <line x1="1185.8" y1="101.2" x2="1185.8" y2="118.0" stroke="#30363d" stroke-width="1.2"/>
     <line x1="18.2" y1="118.0" x2="18.2" y2="134.8" stroke="#30363d" stroke-width="1.2"/>
-    <text x="22.4" y="130.8" fill="#8b949e">batch=40 (1.43ms)</text>
-    <line x1="245.0" y1="118.0" x2="245.0" y2="134.8" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="253.4" y1="118.0" x2="253.4" y2="134.8" stroke="#30363d" stroke-width="1.2"/>
-    <text x="257.6" y="130.8" fill="#8b949e">36883 wire pkts</text>
-    <line x1="480.2" y1="118.0" x2="480.2" y2="134.8" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="488.6" y1="118.0" x2="488.6" y2="134.8" stroke="#30363d" stroke-width="1.2"/>
-    <text x="492.8" y="130.8" fill="#8b949e">34.2% rate | last=0</text>
-    <line x1="715.4" y1="118.0" x2="715.4" y2="134.8" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="723.8" y1="118.0" x2="723.8" y2="134.8" stroke="#30363d" stroke-width="1.2"/>
-    <text x="728.0" y="130.8" fill="#8b949e">theta=0.5200 | AUROC 1.0</text>
-    <line x1="950.6" y1="118.0" x2="950.6" y2="134.8" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="959.0" y1="118.0" x2="959.0" y2="134.8" stroke="#30363d" stroke-width="1.2"/>
-    <text x="963.2" y="130.8" fill="#8b949e">Peak 38.6C | AER=0</text>
+    <text x="22.4" y="130.8" fill="#8b949e">batch=40 (1.42ms)</text>
+    <line x1="211.4" y1="118.0" x2="211.4" y2="134.8" stroke="#30363d" stroke-width="1.2"/>
+    <line x1="219.8" y1="118.0" x2="219.8" y2="134.8" stroke="#30363d" stroke-width="1.2"/>
+    <text x="224.0" y="130.8" fill="#8b949e">36883 wire pkts</text>
+    <line x1="413.0" y1="118.0" x2="413.0" y2="134.8" stroke="#30363d" stroke-width="1.2"/>
+    <line x1="421.4" y1="118.0" x2="421.4" y2="134.8" stroke="#30363d" stroke-width="1.2"/>
+    <text x="425.6" y="130.8" fill="#8b949e">34.2% rate | last=0</text>
+    <line x1="606.2" y1="118.0" x2="606.2" y2="134.8" stroke="#30363d" stroke-width="1.2"/>
+    <line x1="614.6" y1="118.0" x2="614.6" y2="134.8" stroke="#30363d" stroke-width="1.2"/>
+    <text x="618.8" y="130.8" fill="#8b949e">theta=0.5200 | AUROC 1</text>
+    <line x1="807.8" y1="118.0" x2="807.8" y2="134.8" stroke="#30363d" stroke-width="1.2"/>
+    <line x1="816.2" y1="118.0" x2="816.2" y2="134.8" stroke="#30363d" stroke-width="1.2"/>
+    <text x="820.4" y="130.8" fill="#8b949e">Peak 35.1C | AER=0</text>
+    <line x1="1001.0" y1="118.0" x2="1001.0" y2="134.8" stroke="#30363d" stroke-width="1.2"/>
+    <line x1="1009.4" y1="118.0" x2="1009.4" y2="134.8" stroke="#30363d" stroke-width="1.2"/>
+    <text x="1013.6" y="130.8" fill="#8b949e">TX 0 bps | Err=0</text>
     <line x1="1185.8" y1="118.0" x2="1185.8" y2="134.8" stroke="#30363d" stroke-width="1.2"/>
     <path d="M 18.2 134.8 L 18.2 143.2 L 22.4 143.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
     <line x1="22.4" y1="143.2" x2="30.8" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
@@ -414,12 +405,12 @@
     <line x1="182.0" y1="143.2" x2="190.4" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="190.4" y1="143.2" x2="198.8" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="198.8" y1="143.2" x2="207.2" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="207.2" y1="143.2" x2="215.6" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="215.6" y1="143.2" x2="224.0" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
+    <path d="M 211.4 134.8 L 211.4 143.2 L 207.2 143.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
+    <path d="M 219.8 134.8 L 219.8 143.2 L 224.0 143.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
     <line x1="224.0" y1="143.2" x2="232.4" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="232.4" y1="143.2" x2="240.8" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
-    <path d="M 245.0 134.8 L 245.0 143.2 L 240.8 143.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
-    <path d="M 253.4 134.8 L 253.4 143.2 L 257.6 143.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
+    <line x1="240.8" y1="143.2" x2="249.2" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
+    <line x1="249.2" y1="143.2" x2="257.6" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="257.6" y1="143.2" x2="266.0" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="266.0" y1="143.2" x2="274.4" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="274.4" y1="143.2" x2="282.8" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
@@ -438,16 +429,16 @@
     <line x1="383.6" y1="143.2" x2="392.0" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="392.0" y1="143.2" x2="400.4" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="400.4" y1="143.2" x2="408.8" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="408.8" y1="143.2" x2="417.2" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="417.2" y1="143.2" x2="425.6" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
+    <path d="M 413.0 134.8 L 413.0 143.2 L 408.8 143.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
+    <path d="M 421.4 134.8 L 421.4 143.2 L 425.6 143.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
     <line x1="425.6" y1="143.2" x2="434.0" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="434.0" y1="143.2" x2="442.4" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="442.4" y1="143.2" x2="450.8" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="450.8" y1="143.2" x2="459.2" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="459.2" y1="143.2" x2="467.6" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="467.6" y1="143.2" x2="476.0" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
-    <path d="M 480.2 134.8 L 480.2 143.2 L 476.0 143.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
-    <path d="M 488.6 134.8 L 488.6 143.2 L 492.8 143.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
+    <line x1="476.0" y1="143.2" x2="484.4" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
+    <line x1="484.4" y1="143.2" x2="492.8" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="492.8" y1="143.2" x2="501.2" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="501.2" y1="143.2" x2="509.6" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="509.6" y1="143.2" x2="518.0" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
@@ -461,8 +452,8 @@
     <line x1="576.8" y1="143.2" x2="585.2" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="585.2" y1="143.2" x2="593.6" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="593.6" y1="143.2" x2="602.0" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="602.0" y1="143.2" x2="610.4" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="610.4" y1="143.2" x2="618.8" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
+    <path d="M 606.2 134.8 L 606.2 143.2 L 602.0 143.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
+    <path d="M 614.6 134.8 L 614.6 143.2 L 618.8 143.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
     <line x1="618.8" y1="143.2" x2="627.2" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="627.2" y1="143.2" x2="635.6" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="635.6" y1="143.2" x2="644.0" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
@@ -474,8 +465,8 @@
     <line x1="686.0" y1="143.2" x2="694.4" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="694.4" y1="143.2" x2="702.8" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="702.8" y1="143.2" x2="711.2" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
-    <path d="M 715.4 134.8 L 715.4 143.2 L 711.2 143.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
-    <path d="M 723.8 134.8 L 723.8 143.2 L 728.0 143.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
+    <line x1="711.2" y1="143.2" x2="719.6" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
+    <line x1="719.6" y1="143.2" x2="728.0" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="728.0" y1="143.2" x2="736.4" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="736.4" y1="143.2" x2="744.8" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="744.8" y1="143.2" x2="753.2" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
@@ -485,8 +476,8 @@
     <line x1="778.4" y1="143.2" x2="786.8" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="786.8" y1="143.2" x2="795.2" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="795.2" y1="143.2" x2="803.6" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="803.6" y1="143.2" x2="812.0" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="812.0" y1="143.2" x2="820.4" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
+    <path d="M 807.8 134.8 L 807.8 143.2 L 803.6 143.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
+    <path d="M 816.2 134.8 L 816.2 143.2 L 820.4 143.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
     <line x1="820.4" y1="143.2" x2="828.8" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="828.8" y1="143.2" x2="837.2" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="837.2" y1="143.2" x2="845.6" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
@@ -502,14 +493,14 @@
     <line x1="921.2" y1="143.2" x2="929.6" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="929.6" y1="143.2" x2="938.0" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="938.0" y1="143.2" x2="946.4" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
-    <path d="M 950.6 134.8 L 950.6 143.2 L 946.4 143.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
-    <path d="M 959.0 134.8 L 959.0 143.2 L 963.2 143.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
+    <line x1="946.4" y1="143.2" x2="954.8" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
+    <line x1="954.8" y1="143.2" x2="963.2" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="963.2" y1="143.2" x2="971.6" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="971.6" y1="143.2" x2="980.0" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="980.0" y1="143.2" x2="988.4" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="988.4" y1="143.2" x2="996.8" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="996.8" y1="143.2" x2="1005.2" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
-    <line x1="1005.2" y1="143.2" x2="1013.6" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
+    <path d="M 1001.0 134.8 L 1001.0 143.2 L 996.8 143.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
+    <path d="M 1009.4 134.8 L 1009.4 143.2 L 1013.6 143.2" fill="none" stroke="#30363d" stroke-width="1.2"/>
     <line x1="1013.6" y1="143.2" x2="1022.0" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="1022.0" y1="143.2" x2="1030.4" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="1030.4" y1="143.2" x2="1038.8" y2="143.2" stroke="#30363d" stroke-width="1.2"/>
@@ -599,19 +590,19 @@
     <rect x="39.5" y="178.9" width="7.9" height="6.5" fill="#58a6ff"/>
     <rect x="47.9" y="170.5" width="7.9" height="14.9" fill="#58a6ff"/>
     <rect x="73.1" y="183.1" width="7.9" height="2.3" fill="#58a6ff"/>
-    <rect x="81.5" y="170.5" width="7.9" height="14.9" fill="#58a6ff"/>
-    <rect x="89.9" y="181.0" width="7.9" height="4.4" fill="#58a6ff"/>
+    <rect x="81.5" y="178.9" width="7.9" height="6.5" fill="#58a6ff"/>
+    <rect x="89.9" y="183.1" width="7.9" height="2.3" fill="#58a6ff"/>
+    <rect x="106.7" y="183.1" width="7.9" height="2.3" fill="#58a6ff"/>
     <rect x="115.1" y="170.5" width="7.9" height="14.9" fill="#58a6ff"/>
-    <rect x="123.5" y="181.0" width="7.9" height="4.4" fill="#58a6ff"/>
+    <rect x="123.5" y="183.1" width="7.9" height="2.3" fill="#58a6ff"/>
     <rect x="140.3" y="181.0" width="7.9" height="4.4" fill="#58a6ff"/>
+    <rect x="148.7" y="170.5" width="7.9" height="14.9" fill="#58a6ff"/>
     <rect x="157.1" y="181.0" width="7.9" height="4.4" fill="#58a6ff"/>
-    <rect x="165.5" y="183.1" width="7.9" height="2.3" fill="#58a6ff"/>
     <rect x="173.9" y="181.0" width="7.9" height="4.4" fill="#58a6ff"/>
-    <rect x="182.3" y="183.1" width="7.9" height="2.3" fill="#58a6ff"/>
-    <rect x="190.7" y="183.1" width="7.9" height="2.3" fill="#58a6ff"/>
+    <rect x="190.7" y="181.0" width="7.9" height="4.4" fill="#58a6ff"/>
     <rect x="207.5" y="181.0" width="7.9" height="4.4" fill="#58a6ff"/>
     <rect x="215.9" y="170.5" width="7.9" height="14.9" fill="#58a6ff"/>
-    <rect x="224.3" y="183.1" width="7.9" height="2.3" fill="#58a6ff"/>
+    <rect x="224.3" y="181.0" width="7.9" height="4.4" fill="#58a6ff"/>
     <rect x="241.1" y="181.0" width="7.9" height="4.4" fill="#58a6ff"/>
     <rect x="249.5" y="168.4" width="7.9" height="17.0" fill="#58a6ff"/>
     <rect x="257.9" y="181.0" width="7.9" height="4.4" fill="#58a6ff"/>
@@ -677,11 +668,12 @@
     <rect x="81.5" y="185.2" width="7.9" height="17.0" fill="#58a6ff"/>
     <rect x="89.9" y="185.2" width="7.9" height="17.0" fill="#58a6ff"/>
     <rect x="98.3" y="185.2" width="7.9" height="17.0" fill="#58a6ff"/>
-    <rect x="106.7" y="197.8" width="7.9" height="4.4" fill="#58a6ff"/>
+    <rect x="106.7" y="185.2" width="7.9" height="17.0" fill="#58a6ff"/>
     <rect x="115.1" y="185.2" width="7.9" height="17.0" fill="#58a6ff"/>
     <rect x="123.5" y="185.2" width="7.9" height="17.0" fill="#58a6ff"/>
     <rect x="131.9" y="185.2" width="7.9" height="17.0" fill="#58a6ff"/>
     <rect x="140.3" y="185.2" width="7.9" height="17.0" fill="#58a6ff"/>
+    <rect x="148.7" y="185.2" width="7.9" height="17.0" fill="#58a6ff"/>
     <rect x="157.1" y="185.2" width="7.9" height="17.0" fill="#58a6ff"/>
     <rect x="165.5" y="185.2" width="7.9" height="17.0" fill="#58a6ff"/>
     <rect x="173.9" y="185.2" width="7.9" height="17.0" fill="#58a6ff"/>
@@ -2252,7 +2244,7 @@
     <text x="820.4" y="517.2" fill="#58a6ff" font-weight="bold">Top Drivers</text>
     <line x1="1185.8" y1="504.4" x2="1185.8" y2="521.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="18.2" y1="521.2" x2="18.2" y2="538.0" stroke="#30363d" stroke-width="1.2"/>
-    <text x="22.4" y="534.0" fill="#8b949e">18:16:01</text>
+    <text x="22.4" y="534.0" fill="#8b949e">18:40:35</text>
     <text x="106.4" y="534.0" fill="#8b949e">#1745</text>
     <text x="173.6" y="534.0" fill="#e6edf3">10.20.1.11:57472</text>
     <text x="350.0" y="534.0" fill="#e6edf3">198.51.100.45:443</text>
@@ -2262,7 +2254,7 @@
     <text x="820.4" y="534.0" fill="#8b949e">mean_iat_ms, log_duration_ms</text>
     <line x1="1185.8" y1="521.2" x2="1185.8" y2="538.0" stroke="#30363d" stroke-width="1.2"/>
     <line x1="18.2" y1="538.0" x2="18.2" y2="554.8" stroke="#30363d" stroke-width="1.2"/>
-    <text x="22.4" y="550.8" fill="#8b949e">18:16:01</text>
+    <text x="22.4" y="550.8" fill="#8b949e">18:40:35</text>
     <text x="106.4" y="550.8" fill="#8b949e">#1744</text>
     <text x="173.6" y="550.8" fill="#e6edf3">10.20.1.25:59881</text>
     <text x="350.0" y="550.8" fill="#e6edf3">198.51.100.83:443</text>
@@ -2272,7 +2264,7 @@
     <text x="820.4" y="550.8" fill="#8b949e">mean_iat_ms, min_iat_ms</text>
     <line x1="1185.8" y1="538.0" x2="1185.8" y2="554.8" stroke="#30363d" stroke-width="1.2"/>
     <line x1="18.2" y1="554.8" x2="18.2" y2="571.6" stroke="#30363d" stroke-width="1.2"/>
-    <text x="22.4" y="567.6" fill="#8b949e">18:16:01</text>
+    <text x="22.4" y="567.6" fill="#8b949e">18:40:35</text>
     <text x="106.4" y="567.6" fill="#8b949e">#1743</text>
     <text x="173.6" y="567.6" fill="#e6edf3">10.20.1.22:54223</text>
     <text x="350.0" y="567.6" fill="#e6edf3">198.51.100.146:443</text>
@@ -2282,7 +2274,7 @@
     <text x="820.4" y="567.6" fill="#8b949e">mean_iat_ms, min_iat_ms</text>
     <line x1="1185.8" y1="554.8" x2="1185.8" y2="571.6" stroke="#30363d" stroke-width="1.2"/>
     <line x1="18.2" y1="571.6" x2="18.2" y2="588.4" stroke="#30363d" stroke-width="1.2"/>
-    <text x="22.4" y="584.4" fill="#8b949e">18:16:01</text>
+    <text x="22.4" y="584.4" fill="#8b949e">18:40:35</text>
     <text x="106.4" y="584.4" fill="#8b949e">#1742</text>
     <text x="173.6" y="584.4" fill="#e6edf3">10.20.1.13:54042</text>
     <text x="350.0" y="584.4" fill="#e6edf3">198.51.100.119:443</text>
@@ -2292,7 +2284,7 @@
     <text x="820.4" y="584.4" fill="#8b949e">mean_iat_ms, log_duration_ms</text>
     <line x1="1185.8" y1="571.6" x2="1185.8" y2="588.4" stroke="#30363d" stroke-width="1.2"/>
     <line x1="18.2" y1="588.4" x2="18.2" y2="605.2" stroke="#30363d" stroke-width="1.2"/>
-    <text x="22.4" y="601.2" fill="#8b949e">18:16:01</text>
+    <text x="22.4" y="601.2" fill="#8b949e">18:40:35</text>
     <text x="106.4" y="601.2" fill="#8b949e">#1741</text>
     <text x="173.6" y="601.2" fill="#e6edf3">198.51.100.36:55840</text>
     <text x="350.0" y="601.2" fill="#e6edf3">10.20.1.21:22</text>
@@ -2302,7 +2294,7 @@
     <text x="820.4" y="601.2" fill="#8b949e">rst_ratio, zero_win_ratio</text>
     <line x1="1185.8" y1="588.4" x2="1185.8" y2="605.2" stroke="#30363d" stroke-width="1.2"/>
     <line x1="18.2" y1="605.2" x2="18.2" y2="622.0" stroke="#30363d" stroke-width="1.2"/>
-    <text x="22.4" y="618.0" fill="#8b949e">18:16:01</text>
+    <text x="22.4" y="618.0" fill="#8b949e">18:40:35</text>
     <text x="106.4" y="618.0" fill="#8b949e">#1740</text>
     <text x="173.6" y="618.0" fill="#e6edf3">10.20.1.22:3389</text>
     <text x="350.0" y="618.0" fill="#e6edf3">198.51.100.53:49750</text>
@@ -2453,30 +2445,29 @@
     <path d="M 1185.8 622.0 L 1185.8 630.4 L 1181.6 630.4" fill="none" stroke="#30363d" stroke-width="1.2"/>
     <text x="22.4" y="651.6" fill="#58a6ff">▸</text>
     <text x="39.2" y="651.6" fill="#e6edf3">[OOD BENIGN BURST] 40 Heavy 4K/CDN TCP Downloads (1680 pkts) -&gt; False Positives = 0/40 (0.0% FPR!)</text>
-    <text x="22.4" y="668.4" fill="#58a6ff" font-weight="bold">[1-5/Tab]</text>
+    <text x="22.4" y="668.4" fill="#58a6ff" font-weight="bold">[1-6/Tab]</text>
     <text x="106.4" y="668.4" fill="#8b949e">Views</text>
     <text x="165.2" y="668.4" fill="#f85149" font-weight="bold">[x]</text>
     <text x="198.8" y="668.4" fill="#8b949e">Wave</text>
     <text x="249.2" y="668.4" fill="#3fb950" font-weight="bold">[b]</text>
     <text x="282.8" y="668.4" fill="#8b949e">Benign</text>
     <text x="350.0" y="668.4" fill="#d29922" font-weight="bold">[s]</text>
-    <text x="383.6" y="668.4" fill="#8b949e">Sim:ON</text>
-    <text x="450.8" y="668.4" fill="#39c5cf" font-weight="bold">[/]</text>
-    <text x="484.4" y="668.4" fill="#8b949e">Filter</text>
-    <text x="551.6" y="668.4" fill="#d29922" font-weight="bold">[a]</text>
-    <text x="585.2" y="668.4" fill="#8b949e">All/Anom</text>
-    <text x="669.2" y="668.4" fill="#bc8cff" font-weight="bold">[e]</text>
-    <text x="702.8" y="668.4" fill="#8b949e">Export</text>
-    <text x="770.0" y="668.4" fill="#d29922" font-weight="bold">[[]]</text>
-    <text x="812.0" y="668.4" fill="#8b949e">θ</text>
-    <text x="837.2" y="668.4" fill="#3fb950" font-weight="bold">[c]</text>
-    <text x="870.8" y="668.4" fill="#8b949e">Cal</text>
-    <text x="912.8" y="668.4" fill="#58a6ff" font-weight="bold">[d]</text>
-    <text x="946.4" y="668.4" fill="#8b949e">Card</text>
-    <text x="996.8" y="668.4" fill="#58a6ff" font-weight="bold">[t]</text>
-    <text x="1030.4" y="668.4" fill="#8b949e">Theme</text>
-    <text x="1089.2" y="668.4" fill="#39c5cf" font-weight="bold">[+/-]</text>
-    <text x="1139.6" y="668.4" fill="#8b949e">Spd</text>
-    <text x="1181.6" y="668.4" fill="#d29922" font-weight="bold">[</text>
+    <text x="383.6" y="668.4" fill="#8b949e">Sim:All</text>
+    <text x="459.2" y="668.4" fill="#39c5cf" font-weight="bold">[/]</text>
+    <text x="492.8" y="668.4" fill="#8b949e">Filter</text>
+    <text x="560.0" y="668.4" fill="#d29922" font-weight="bold">[a]</text>
+    <text x="593.6" y="668.4" fill="#8b949e">All/Anom</text>
+    <text x="677.6" y="668.4" fill="#bc8cff" font-weight="bold">[e]</text>
+    <text x="711.2" y="668.4" fill="#8b949e">Export</text>
+    <text x="778.4" y="668.4" fill="#d29922" font-weight="bold">[[]]</text>
+    <text x="820.4" y="668.4" fill="#8b949e">θ</text>
+    <text x="845.6" y="668.4" fill="#3fb950" font-weight="bold">[c]</text>
+    <text x="879.2" y="668.4" fill="#8b949e">Cal</text>
+    <text x="921.2" y="668.4" fill="#58a6ff" font-weight="bold">[d]</text>
+    <text x="954.8" y="668.4" fill="#8b949e">Card</text>
+    <text x="1005.2" y="668.4" fill="#58a6ff" font-weight="bold">[t]</text>
+    <text x="1038.8" y="668.4" fill="#8b949e">Theme</text>
+    <text x="1097.6" y="668.4" fill="#39c5cf" font-weight="bold">[+/-]</text>
+    <text x="1148.0" y="668.4" fill="#8b949e">Spd</text>
   </g>
 </svg>

@@ -61,7 +61,7 @@ fn main() -> Result<()> {
     }
     if let Some(ref dir) = cli.export_svg {
         ui::svg_export::export_all_screenshots(&mut app, dir)?;
-        println!("[tt-neuro-tui] Exported 5 crisp Ratatui SVG screenshots -> {dir}/");
+        println!("[tt-neuro-tui] Exported 6 crisp Ratatui SVG screenshots -> {dir}/");
         return Ok(());
     }
 
@@ -148,17 +148,26 @@ fn main() -> Result<()> {
                         KeyCode::Char('2') => app.tab = ActiveTab::Alerts,
                         KeyCode::Char('3') => app.tab = ActiveTab::Experts,
                         KeyCode::Char('4') => app.tab = ActiveTab::Silicon,
-                        KeyCode::Char('5') => app.tab = ActiveTab::AuditHelp,
+                        KeyCode::Char('5') => app.tab = ActiveTab::Nics,
+                        KeyCode::Char('6') => app.tab = ActiveTab::AuditHelp,
                         KeyCode::Tab | KeyCode::Right => app.tab = app.tab.next(),
                         KeyCode::BackTab | KeyCode::Left => app.tab = app.tab.prev(),
                         KeyCode::Down | KeyCode::Char('j') => {
-                            let len = app.filtered_verdicts().len();
-                            if len > 0 && app.selected_row + 1 < len {
-                                app.selected_row += 1;
+                            if app.tab == ActiveTab::Nics {
+                                app.nic_select_next();
+                            } else {
+                                let len = app.filtered_verdicts().len();
+                                if len > 0 && app.selected_row + 1 < len {
+                                    app.selected_row += 1;
+                                }
                             }
                         }
                         KeyCode::Up | KeyCode::Char('k') => {
-                            app.selected_row = app.selected_row.saturating_sub(1);
+                            if app.tab == ActiveTab::Nics {
+                                app.nic_select_prev();
+                            } else {
+                                app.selected_row = app.selected_row.saturating_sub(1);
+                            }
                         }
                         KeyCode::PageDown => {
                             let len = app.filtered_verdicts().len();
@@ -362,6 +371,18 @@ mod tests {
         // Card mode cycling (safe no-op on CPU-only build; cycles e150/e75/Both on silicon)
         app.cycle_card_mode();
         assert!(!app.status_banner.is_empty());
+
+        // NIC telemetry discovery & port selector
+        app.refresh_telemetry();
+        let nic_count = app.nics.len();
+        app.nic_select_next();
+        if nic_count > 1 {
+            assert_eq!(app.selected_nic, 1);
+            app.nic_select_prev();
+            assert_eq!(app.selected_nic, 0);
+        }
+        let (rx_bps, tx_bps, _, _) = app.aggregate_nic_rates();
+        assert!(rx_bps >= 0.0 && tx_bps >= 0.0);
     }
 
     #[test]
@@ -381,8 +402,9 @@ mod tests {
                 "Unescaped '&' detected in SVG for tab {:?}",
                 tab
             );
-            // Verify all 5 tab labels fit without truncation at 140 cols
-            assert!(svg.contains("5:Audit"), "Tab 5 truncated at 140 cols in {:?}", tab);
+            // Verify all 6 tab labels fit without truncation at 140 cols
+            assert!(svg.contains("5:NICs"), "Tab 5 (NICs) truncated at 140 cols in {:?}", tab);
+            assert!(svg.contains("6:Audit"), "Tab 6 (Audit) truncated at 140 cols in {:?}", tab);
         }
     }
 }

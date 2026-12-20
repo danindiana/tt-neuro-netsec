@@ -66,16 +66,17 @@ tt-neuro-ctl serve-metrics --port 9199
 
 ![tt-neuro-tui Overview Dashboard on Live Dual Grayskull](screenshots/01-overview-tenstorrent.svg)
 
-### 5 Purpose-Built Operational Views & 5 Switchable Themes (`[t]`)
+### 6 Purpose-Built Operational Views & 5 Switchable Themes (`[t]`)
 
-- **`[1]` Overview (`Tenstorrent` theme):** 5 live KPI cards (throughput, flows/packets inspected, anomaly rate, CUSUM homeostasis guard, Tenstorrent silicon power/temp/AER), live throughput sparkline, 5-expert mean firing gauges, 10-class cyber-attack attribution bar chart, and live alert feed.
+- **`[1]` Overview (`Tenstorrent` theme):** 6 live KPI cards (throughput, flows/packets inspected, anomaly rate, CUSUM homeostasis guard, Tenstorrent silicon power/temp/AER, and **live NIC Wire I/O**), throughput sparkline, 5-expert mean firing gauges, 10-class cyber-attack attribution bar chart, and live alert feed.
 - **`[2]` Alerts & Forensics (`Cyberpunk` theme):** Scrollable, live-filterable (`[/]`) flow/alert table with instant Anomalies-Only vs All-Flows toggle (`[a]`), right-side per-flow forensics panel showing calibrated probabilities from all 5 neuromorphic experts (`S/L/A/H/D`), top-3 feature provenance drivers, and one-key JSONL export (`[e]`).
 - **`[3]` Neuromorphic Experts (`Dracula` theme):** Live activation sparklines for all 5 heterogeneous experts (`SNN-LIF`, `LSM-Reservoir`, `Neuro-AE`, `HDC-VSA`, `DPI-Spectral`), empirical benchmarks for all 4 bare-metal RISC-V Tensix Fused L1 kernels, and live Meta-Arbiter consensus & CUSUM state.
-- **`[4]` Grayskull Silicon (`Phosphor` theme):** Live sysfs/hwmon telemetry for **Device 0 (`e150` 12×9 = 108 cores, 1202 MHz)** and **Device 1 (`e75` 11×8 = 88 cores, 1000 MHz)** — AICLK, power/TDP gauges, ASIC temperature gauges, PCIe AER counters, thermal sparklines, and a live **2D Tensix Worker Mesh** visualizer (`■ LIF/LSM`, `▣ AE/HDC`, `□ Idle`).
-- **`[5]` Live Audit & Controls (`Nord` theme):** Full 4-cycle adversarial red-team scorecard paired with live interactive stress-testing triggers (`[x]` inject 10-class attack wave, `[b]` inject 40 OOD benign 4K/CDN burst flows to prove `0.0%` FPR live!).
+- **`[4]` Grayskull Silicon (`Phosphor` theme):** Live sysfs/hwmon telemetry for **Device 0 (`e150` 12×9 = 108 cores, 1202 MHz)** and **Device 1 (`e75` 11×8 = 88 cores, 1000 MHz)** — AICLK, power/TDP gauges, ASIC temperature gauges, PCIe AER counters, thermal sparklines, live **2D Tensix Worker Mesh**, and an Intel X540-T2 PCIe fabric summary strip.
+- **`[5]` NIC Telemetry & PCIe Inspector (`Tenstorrent` theme):** Selectable (`↑`/`↓` or `j`/`k`) inventory of all physical PCIe NICs (prioritizing Intel X540-T2 10GbE ports), deep port hardware inspector (driver, firmware, PCIe BDF, negotiated vs max link width & advisory, Tenstorrent switch locality, MAC/IPv4/MTU/duplex, HW timestamping, RX/TX rings, Toeplitz RSS hash key symmetry audit, Flow Director & missed/CRC/AER counters), live wire RX/TX throughput sparklines, and a **16-queue hardware RSS distribution bar chart** (`ethtool -S`).
+- **`[6]` Live Audit & Controls (`Nord` theme):** Full 4-cycle adversarial red-team scorecard paired with live interactive stress-testing triggers (`[x]` inject 10-class attack wave, `[b]` inject 40 OOD benign 4K/CDN burst flows to prove `0.0%` FPR live!).
 
 <details>
-<summary><strong>Click to expand all 4 additional live Dual-Grayskull TUI screenshots (Alerts, Experts, Silicon, Audit)</strong></summary>
+<summary><strong>Click to expand all 5 additional live Dual-Grayskull TUI screenshots (Alerts, Experts, Silicon, NICs, Audit)</strong></summary>
 
 #### `[2]` Alerts & Forensics (`Cyberpunk`)
 ![Alerts & Forensics](screenshots/02-alerts-forensics-cyberpunk.svg)
@@ -86,8 +87,11 @@ tt-neuro-ctl serve-metrics --port 9199
 #### `[4]` Dual-Card Grayskull Silicon & 2D Tensix Mesh (`Phosphor`)
 ![Grayskull Silicon](screenshots/04-grayskull-silicon-phosphor.svg)
 
-#### `[5]` Adversarial Red-Team Scorecard & Live Controls (`Nord`)
-![Audit & Controls](screenshots/05-audit-controls-nord.svg)
+#### `[5]` Live NIC Telemetry, PCIe Fabric & 16-Queue RSS (`Tenstorrent`)
+![NIC Telemetry](screenshots/05-nic-telemetry-tenstorrent.svg)
+
+#### `[6]` Adversarial Red-Team Scorecard & Live Controls (`Nord`)
+![Audit & Controls](screenshots/06-audit-controls-nord.svg)
 
 </details>
 
@@ -115,8 +119,8 @@ tt-neuro-tui --export-svg screenshots/
 
 | Key | Action |
 |---|---|
-| `1`..`5` / `Tab` / `Shift+Tab` | Switch between Overview, Alerts, Experts, Silicon, and Audit views |
-| `j`/`k`, `↑`/`↓`, `PgUp`/`PgDn` | Navigate alerts & forensics table |
+| `1`..`6` / `Tab` / `Shift+Tab` | Switch between Overview, Alerts, Experts, Silicon, **NICs** (live wire rates, PCIe locality, RSS hash audit, 16-queue RSS bars), and Audit views |
+| `j`/`k`, `↑`/`↓`, `PgUp`/`PgDn` | Navigate alerts & forensics table (Tab 2) or select physical NIC port (Tab 5) |
 | `/` (`Enter` / `Esc`) | Filter alerts live by IP, protocol, attack class, or feature driver |
 | `a` | Toggle **Anomalies-Only** vs **All Flows** in Inspector |
 | `x` | Inject live 10-class cyber-attack wave (triggers CUSUM homeostasis freeze) |

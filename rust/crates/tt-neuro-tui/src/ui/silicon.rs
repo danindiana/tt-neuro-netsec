@@ -4,7 +4,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Gauge, Paragraph, Sparkline};
 use ratatui::Frame;
 
-use crate::app::App;
+use crate::app::{format_rate_bps, App};
 use crate::ffi::CardTelemetry;
 
 pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
@@ -81,20 +81,23 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
         for n in app.nics.iter().take(2) {
             let link_col = if n.link_up { th.ok } else { th.warn };
             let aer_col = if n.aer_total == 0 && n.rx_missed_errors == 0 { th.ok } else { th.crit };
+            let st = app.nic_stats.get(&n.ifname);
+            let rx_r = st.map(|s| format_rate_bps(s.rx_bps)).unwrap_or_else(|| "0 bps".into());
+            let tx_r = st.map(|s| format_rate_bps(s.tx_bps)).unwrap_or_else(|| "0 bps".into());
             nic_lines.push(Line::from(vec![
                 Span::styled(format!(" {:10}", n.ifname), Style::default().fg(th.primary).add_modifier(Modifier::BOLD)),
                 Span::styled(format!("{} ", n.pci_bdf), Style::default().fg(th.muted)),
                 Span::styled(
-                    format!("{} {}M ", if n.link_up { "UP" } else { "DN" }, n.link_mbps),
+                    format!("{} {}M ", if n.link_up { "UP" } else { "DN" }, n.link_mbps.max(0)),
                     Style::default().fg(link_col).add_modifier(Modifier::BOLD),
                 ),
                 Span::styled(
-                    format!("PCIe:x{}/x{} RSS:{}q Ring:{}/{} ", n.pcie_width, n.pcie_max_width, n.rss_queues, n.rx_ring_cur, n.rx_ring_max),
+                    format!("PCIe:x{}/x{} RSS:{}q ", n.pcie_width, n.pcie_max_width, n.rss_queues),
                     Style::default().fg(th.fg),
                 ),
                 Span::styled(
-                    format!("RX:{} TX:{} ", n.rx_packets, n.tx_packets),
-                    Style::default().fg(th.secondary),
+                    format!("RX:{} TX:{} ", rx_r, tx_r),
+                    Style::default().fg(th.secondary).add_modifier(Modifier::BOLD),
                 ),
                 Span::styled(
                     format!("Miss:{} AER:{} ", n.rx_missed_errors, n.aer_total),
@@ -112,7 +115,7 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
                 .border_style(Style::default().fg(th.primary))
                 .style(Style::default().bg(th.panel_bg))
                 .title(Span::styled(
-                    " Intel X540-T2 10GbE Dual-Port PCIe Fabric (ixgbe TPACKET_V3 + 16-Queue RSS) ",
+                    " Intel X540-T2 10GbE PCIe Fabric (Live Wire Telemetry — Press [5] for Full NIC Inspector) ",
                     Style::default().fg(th.primary).add_modifier(Modifier::BOLD),
                 )),
         );

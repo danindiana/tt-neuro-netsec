@@ -128,6 +128,13 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
             Span::raw(format!("Select scanning card(s) (active: {})", app.card_mode.badge())),
         ]),
         Line::from(vec![
+            Span::styled("  [5] ", Style::default().fg(th.primary).add_modifier(Modifier::BOLD)),
+            Span::raw(format!(
+                "NIC Telemetry & PCIe Inspector ({} physical NICs; ↑/↓ to select port)",
+                app.nics.len()
+            )),
+        ]),
+        Line::from(vec![
             Span::styled("  [e] ", Style::default().fg(th.accent).add_modifier(Modifier::BOLD)),
             Span::raw(format!("Export filtered alerts -> {}", app.export_path)),
         ]),

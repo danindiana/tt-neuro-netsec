@@ -4,7 +4,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Bar, BarChart, BarGroup, Block, Borders, Cell, Gauge, Paragraph, Row, Sparkline, Table};
 use ratatui::Frame;
 
-use crate::app::{App, ATTACK_SHORT_NAMES};
+use crate::app::{format_rate_bps, App, ATTACK_SHORT_NAMES};
 
 pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
     let th = app.theme;
@@ -17,16 +17,28 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
         ])
         .split(area);
 
-    // 1. Top KPI Strip (5 Cards)
+    // 1. Top KPI Strip (6 Cards on wide terminals, 5 Cards on narrow terminals)
+    let show_nic_kpi = area.width >= 116 && !app.nics.is_empty();
     let kpis = Layout::default()
         .direction(Direction::Horizontal)
-        .constraints([
-            Constraint::Percentage(20),
-            Constraint::Percentage(20),
-            Constraint::Percentage(20),
-            Constraint::Percentage(20),
-            Constraint::Percentage(20),
-        ])
+        .constraints(if show_nic_kpi {
+            vec![
+                Constraint::Percentage(17),
+                Constraint::Percentage(17),
+                Constraint::Percentage(17),
+                Constraint::Percentage(17),
+                Constraint::Percentage(16),
+                Constraint::Percentage(16),
+            ]
+        } else {
+            vec![
+                Constraint::Percentage(20),
+                Constraint::Percentage(20),
+                Constraint::Percentage(20),
+                Constraint::Percentage(20),
+                Constraint::Percentage(20),
+            ]
+        })
         .split(rows[0]);
 
     let alert_pct = if app.total_flows > 0 {
@@ -83,6 +95,19 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
         format!("Peak {:.1}C | AER={}", max_c, tot_aer),
         if tot_aer == 0 { th.ok } else { th.crit },
     );
+    if show_nic_kpi {
+        let (rx_bps, tx_bps, _, _) = app.aggregate_nic_rates();
+        let up_n = app.nics.iter().filter(|n| n.link_up).count();
+        let nic_err: u64 = app.nics.iter().map(|n| n.rx_missed_errors + n.aer_total).sum();
+        render_kpi(
+            frame,
+            kpis[5],
+            "NIC Wire I/O [5]",
+            format!("{}/{} UP | {}", up_n, app.nics.len(), format_rate_bps(rx_bps)),
+            format!("TX {} | Err={}", format_rate_bps(tx_bps), nic_err),
+            if nic_err == 0 && up_n > 0 { th.ok } else if nic_err > 0 { th.crit } else { th.warn },
+        );
+    }
 
     // 2. Middle Split: Left = Sparklines + 5-Expert Firing Bars, Right = 10-Class Attack BarChart
     let mid = Layout::default()

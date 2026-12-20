@@ -80,31 +80,48 @@ typedef struct {
     char     pci_bdf[32];
     char     mac_addr[24];
     char     ipv4_addr[24];
+    char     operstate[16];
+    char     duplex[16];
     char     pcie_speed[24];
+    char     pcie_max_speed[24];
+    char     rss_key_prefix[24];
     char     tt_locality[128];
+    char     pcie_advisory[128];
+    uint32_t mtu;
+    int32_t  numa_node;
     uint32_t pcie_width;
     uint32_t pcie_max_width;
     int32_t  link_mbps;
     uint32_t rss_queues;
+    uint32_t rss_queues_max;
     uint32_t rx_ring_cur;
     uint32_t rx_ring_max;
+    uint32_t tx_ring_cur;
+    uint32_t tx_ring_max;
     uint8_t  is_x540;
     uint8_t  link_up;
     uint8_t  hw_timestamping;
+    uint8_t  rss_symmetric;
     uint8_t  shares_tt1_switch;
     uint64_t rx_packets;
     uint64_t tx_packets;
     uint64_t rx_bytes;
     uint64_t tx_bytes;
+    uint64_t rx_errors;
+    uint64_t rx_dropped;
     uint64_t rx_missed_errors;
     uint64_t rx_crc_errors;
     uint64_t fdir_match;
+    uint64_t fdir_miss;
+    uint64_t fdir_overflow;
     uint64_t aer_total;
+    uint64_t rx_queue_pkts[16];
 } tt_neuro_nic_telemetry_c;
 
 /* Hardware telemetry query */
 int tt_neuro_read_telemetry(int dev_id, tt_neuro_telemetry_c* out);
 size_t tt_neuro_read_x540_telemetry(tt_neuro_nic_telemetry_c* out_arr, size_t max_out);
+size_t tt_neuro_read_all_nics_telemetry(tt_neuro_nic_telemetry_c* out_arr, size_t max_out);
 int tt_neuro_capture_tpacket_v3(tt_neuro_ctx_t* ctx, const char* iface, double duration_sec,
                                 uint32_t workers, uint64_t max_pkts,
                                 uint64_t* out_pkts, uint64_t* out_drops);

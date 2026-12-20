@@ -1,6 +1,7 @@
 pub mod alerts;
 pub mod experts;
 pub mod help;
+pub mod nics;
 pub mod overview;
 pub mod silicon;
 pub mod svg_export;
@@ -36,6 +37,7 @@ pub fn draw(frame: &mut Frame, app: &App) {
         ActiveTab::Alerts => alerts::draw(frame, app, chunks[1]),
         ActiveTab::Experts => experts::draw(frame, app, chunks[1]),
         ActiveTab::Silicon => silicon::draw(frame, app, chunks[1]),
+        ActiveTab::Nics => nics::draw(frame, app, chunks[1]),
         ActiveTab::AuditHelp => help::draw(frame, app, chunks[1]),
     }
 
@@ -48,17 +50,17 @@ pub fn draw(frame: &mut Frame, app: &App) {
 
 fn draw_header(frame: &mut Frame, app: &App, area: Rect) {
     let th = app.theme;
-    let compact = area.width < 104;
-    let right_w = if compact { 28 } else { 42 };
+    let compact = area.width < 114;
+    let right_w = if compact { 26 } else { 42 };
     let cols = Layout::default()
         .direction(Direction::Horizontal)
         .constraints([Constraint::Min(36), Constraint::Length(right_w)])
         .split(area);
 
     let tab_labels = if compact {
-        ["1:OV", "2:Alerts", "3:Exp", "4:TT", "5:Audit"]
+        ["1:OV", "2:Alrt", "3:Exp", "4:TT", "5:NIC", "6:Aud"]
     } else {
-        ["1:Overview", "2:Alerts", "3:Experts", "4:Silicon", "5:Audit"]
+        ["1:Overview", "2:Alerts", "3:Experts", "4:Silicon", "5:NICs", "6:Audit"]
     };
     let titles: Vec<Line> = tab_labels
         .iter()
@@ -153,7 +155,7 @@ fn draw_footer(frame: &mut Frame, app: &App, area: Rect) {
         ])
     };
     let keys = Line::from(vec![
-        Span::styled(" [1-5/Tab]", Style::default().fg(th.primary).add_modifier(Modifier::BOLD)),
+        Span::styled(" [1-6/Tab]", Style::default().fg(th.primary).add_modifier(Modifier::BOLD)),
         Span::styled(" Views  ", Style::default().fg(th.muted)),
         Span::styled("[x]", Style::default().fg(th.crit).add_modifier(Modifier::BOLD)),
         Span::styled(" Wave  ", Style::default().fg(th.muted)),
@@ -210,8 +212,8 @@ fn draw_help_modal(frame: &mut Frame, app: &App, area: Rect) {
     let lines = vec![
         Line::from(Span::styled("  tt-neuro-tui Keyboard Shortcuts", Style::default().fg(th.primary).add_modifier(Modifier::BOLD))),
         Line::from(""),
-        Line::from("  1..5 / Tab / Shift+Tab  Switch dashboard views"),
-        Line::from("  j/k or Up/Down          Navigate alerts & forensics table"),
+        Line::from("  1..6 / Tab / Shift+Tab  Switch views (Overview, Alerts, Experts, Silicon, NICs, Audit)"),
+        Line::from("  j/k or Up/Down          Navigate alerts (Tab 2) or select NIC port (Tab 5)"),
         Line::from("  /                       Filter alerts by IP, class, or driver"),
         Line::from("  a                       Toggle Anomalies-Only vs All Flows"),
         Line::from("  x                       Inject live 10-class cyber attack wave"),

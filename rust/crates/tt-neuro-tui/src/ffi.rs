@@ -66,26 +66,42 @@ pub struct TtNeuroNicTelemetryC {
     pub pci_bdf: [c_char; 32],
     pub mac_addr: [c_char; 24],
     pub ipv4_addr: [c_char; 24],
+    pub operstate: [c_char; 16],
+    pub duplex: [c_char; 16],
     pub pcie_speed: [c_char; 24],
+    pub pcie_max_speed: [c_char; 24],
+    pub rss_key_prefix: [c_char; 24],
     pub tt_locality: [c_char; 128],
+    pub pcie_advisory: [c_char; 128],
+    pub mtu: u32,
+    pub numa_node: i32,
     pub pcie_width: u32,
     pub pcie_max_width: u32,
     pub link_mbps: i32,
     pub rss_queues: u32,
+    pub rss_queues_max: u32,
     pub rx_ring_cur: u32,
     pub rx_ring_max: u32,
+    pub tx_ring_cur: u32,
+    pub tx_ring_max: u32,
     pub is_x540: u8,
     pub link_up: u8,
     pub hw_timestamping: u8,
+    pub rss_symmetric: u8,
     pub shares_tt1_switch: u8,
     pub rx_packets: u64,
     pub tx_packets: u64,
     pub rx_bytes: u64,
     pub tx_bytes: u64,
+    pub rx_errors: u64,
+    pub rx_dropped: u64,
     pub rx_missed_errors: u64,
     pub rx_crc_errors: u64,
     pub fdir_match: u64,
+    pub fdir_miss: u64,
+    pub fdir_overflow: u64,
     pub aer_total: u64,
+    pub rx_queue_pkts: [u64; 16],
 }
 
 impl Default for TtNeuroNicTelemetryC {
@@ -121,7 +137,7 @@ extern "C" {
     fn tt_neuro_get_available_card_mask(ctx: *mut TtNeuroCtx) -> c_int;
     fn tt_neuro_backend_describe(ctx: *mut TtNeuroCtx, buf: *mut c_char, buf_len: usize) -> c_int;
     fn tt_neuro_read_telemetry(dev_id: c_int, out: *mut TtNeuroTelemetryC) -> c_int;
-    fn tt_neuro_read_x540_telemetry(out_arr: *mut TtNeuroNicTelemetryC, max_out: usize) -> usize;
+    fn tt_neuro_read_all_nics_telemetry(out_arr: *mut TtNeuroNicTelemetryC, max_out: usize) -> usize;
     fn tt_neuro_capture_tpacket_v3(
         ctx: *mut TtNeuroCtx,
         iface: *const c_char,
@@ -243,22 +259,47 @@ pub struct CardTelemetry {
 #[derive(Debug, Clone, Default)]
 pub struct NicTelemetry {
     pub ifname: String,
+    pub driver: String,
     pub fw_version: String,
     pub pci_bdf: String,
+    pub mac_addr: String,
     pub ipv4_addr: String,
+    pub operstate: String,
+    pub duplex: String,
     pub pcie_speed: String,
+    pub pcie_max_speed: String,
+    pub rss_key_prefix: String,
     pub tt_locality: String,
+    pub pcie_advisory: String,
+    pub mtu: u32,
+    pub numa_node: i32,
     pub pcie_width: u32,
     pub pcie_max_width: u32,
     pub link_mbps: i32,
     pub rss_queues: u32,
+    pub rss_queues_max: u32,
     pub rx_ring_cur: u32,
     pub rx_ring_max: u32,
+    pub tx_ring_cur: u32,
+    pub tx_ring_max: u32,
+    pub is_x540: bool,
     pub link_up: bool,
+    pub hw_timestamping: bool,
+    pub rss_symmetric: bool,
+    pub shares_tt1_switch: bool,
     pub rx_packets: u64,
     pub tx_packets: u64,
+    pub rx_bytes: u64,
+    pub tx_bytes: u64,
+    pub rx_errors: u64,
+    pub rx_dropped: u64,
     pub rx_missed_errors: u64,
+    pub rx_crc_errors: u64,
+    pub fdir_match: u64,
+    pub fdir_miss: u64,
+    pub fdir_overflow: u64,
     pub aer_total: u64,
+    pub rx_queue_pkts: [u64; 16],
 }
 
 pub struct NeuroEngine {
@@ -457,29 +498,54 @@ impl NeuroEngine {
         cards
     }
 
-    pub fn read_x540_telemetry() -> Vec<NicTelemetry> {
-        let mut raw = [TtNeuroNicTelemetryC::default(); 8];
-        let n = unsafe { tt_neuro_read_x540_telemetry(raw.as_mut_ptr(), raw.len()) };
+    pub fn read_all_nics_telemetry() -> Vec<NicTelemetry> {
+        let mut raw = [TtNeuroNicTelemetryC::default(); 16];
+        let n = unsafe { tt_neuro_read_all_nics_telemetry(raw.as_mut_ptr(), raw.len()) };
         let mut out = Vec::with_capacity(n);
         for r in &raw[..n] {
             out.push(NicTelemetry {
                 ifname: c_str(r.ifname.as_ptr()),
+                driver: c_str(r.driver.as_ptr()),
                 fw_version: c_str(r.fw_version.as_ptr()),
                 pci_bdf: c_str(r.pci_bdf.as_ptr()),
+                mac_addr: c_str(r.mac_addr.as_ptr()),
                 ipv4_addr: c_str(r.ipv4_addr.as_ptr()),
+                operstate: c_str(r.operstate.as_ptr()),
+                duplex: c_str(r.duplex.as_ptr()),
                 pcie_speed: c_str(r.pcie_speed.as_ptr()),
+                pcie_max_speed: c_str(r.pcie_max_speed.as_ptr()),
+                rss_key_prefix: c_str(r.rss_key_prefix.as_ptr()),
                 tt_locality: c_str(r.tt_locality.as_ptr()),
+                pcie_advisory: c_str(r.pcie_advisory.as_ptr()),
+                mtu: r.mtu,
+                numa_node: r.numa_node,
                 pcie_width: r.pcie_width,
                 pcie_max_width: r.pcie_max_width,
                 link_mbps: r.link_mbps,
                 rss_queues: r.rss_queues,
+                rss_queues_max: r.rss_queues_max,
                 rx_ring_cur: r.rx_ring_cur,
                 rx_ring_max: r.rx_ring_max,
+                tx_ring_cur: r.tx_ring_cur,
+                tx_ring_max: r.tx_ring_max,
+                is_x540: r.is_x540 != 0,
                 link_up: r.link_up != 0,
+                hw_timestamping: r.hw_timestamping != 0,
+                rss_symmetric: r.rss_symmetric != 0,
+                shares_tt1_switch: r.shares_tt1_switch != 0,
                 rx_packets: r.rx_packets,
                 tx_packets: r.tx_packets,
+                rx_bytes: r.rx_bytes,
+                tx_bytes: r.tx_bytes,
+                rx_errors: r.rx_errors,
+                rx_dropped: r.rx_dropped,
                 rx_missed_errors: r.rx_missed_errors,
+                rx_crc_errors: r.rx_crc_errors,
+                fdir_match: r.fdir_match,
+                fdir_miss: r.fdir_miss,
+                fdir_overflow: r.fdir_overflow,
                 aer_total: r.aer_total,
+                rx_queue_pkts: r.rx_queue_pkts,
             });
         }
         out

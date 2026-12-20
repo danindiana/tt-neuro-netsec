@@ -51,7 +51,7 @@ pub struct Cli {
     #[arg(long, default_value = "tenstorrent")]
     pub theme: String,
 
-    /// Initial tab index (1..5): 1=Overview, 2=Alerts, 3=Experts, 4=Silicon, 5=Audit/Help
+    /// Initial tab index (1..6): 1=Overview, 2=Alerts, 3=Experts, 4=Silicon, 5=NICs, 6=Audit/Help
     #[arg(long, default_value_t = 1)]
     pub tab: u8,
 

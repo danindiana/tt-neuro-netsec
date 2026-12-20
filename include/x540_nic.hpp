@@ -50,8 +50,10 @@ struct X540NicInfo {
     std::string mac_addr;
     std::string ipv4_addr;
     std::string operstate;
+    std::string duplex;
     std::string link_speed_pcie;
     std::string max_speed_pcie;
+    uint32_t    mtu            = 0;
     uint32_t    pcie_width     = 0;
     uint32_t    pcie_max_width = 0;
     int32_t     link_mbps      = -1;
@@ -318,6 +320,8 @@ public:
 
             info.mac_addr  = read_trim("/sys/class/net/" + ifn + "/address");
             info.operstate = read_trim("/sys/class/net/" + ifn + "/operstate");
+            info.duplex    = read_trim("/sys/class/net/" + ifn + "/duplex");
+            info.mtu       = static_cast<uint32_t>(read_u64("/sys/class/net/" + ifn + "/mtu"));
             info.link_up   = (info.operstate == "up");
             std::string sp = read_trim("/sys/class/net/" + ifn + "/speed");
             if (!sp.empty()) {

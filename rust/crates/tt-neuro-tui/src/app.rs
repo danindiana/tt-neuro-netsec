@@ -1,6 +1,6 @@
 //! Reactive application state & live neuromorphic telemetry engine for `tt-neuro-tui`.
 
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::fs::File;
 use std::io::Write;
 use std::time::Instant;
@@ -59,15 +59,17 @@ pub enum ActiveTab {
     Alerts = 1,
     Experts = 2,
     Silicon = 3,
-    AuditHelp = 4,
+    Nics = 4,
+    AuditHelp = 5,
 }
 
 impl ActiveTab {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Overview,
         Self::Alerts,
         Self::Experts,
         Self::Silicon,
+        Self::Nics,
         Self::AuditHelp,
     ];
 
@@ -76,7 +78,8 @@ impl ActiveTab {
             2 => Self::Alerts,
             3 => Self::Experts,
             4 => Self::Silicon,
-            5 => Self::AuditHelp,
+            5 => Self::Nics,
+            6 => Self::AuditHelp,
             _ => Self::Overview,
         }
     }
@@ -87,7 +90,8 @@ impl ActiveTab {
             Self::Alerts => "2:Alerts & Forensics",
             Self::Experts => "3:Neuromorphic Experts",
             Self::Silicon => "4:Grayskull Silicon",
-            Self::AuditHelp => "5:Live Audit & Keys",
+            Self::Nics => "5:NIC Telemetry",
+            Self::AuditHelp => "6:Live Audit & Keys",
         }
     }
 
@@ -97,6 +101,105 @@ impl ActiveTab {
 
     pub fn prev(self) -> Self {
         Self::ALL[((self as usize) + Self::ALL.len() - 1) % Self::ALL.len()]
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct NicLiveStats {
+    pub last_sample: Instant,
+    pub prev_rx_bytes: u64,
+    pub prev_tx_bytes: u64,
+    pub prev_rx_pkts: u64,
+    pub prev_tx_pkts: u64,
+    pub prev_q_pkts: [u64; 16],
+    pub rx_bps: f64,
+    pub tx_bps: f64,
+    pub rx_pps: f64,
+    pub tx_pps: f64,
+    pub peak_rx_bps: f64,
+    pub peak_tx_bps: f64,
+    pub rx_q_delta: [u64; 16],
+    pub rx_kbps_hist: VecDeque<u64>,
+    pub tx_kbps_hist: VecDeque<u64>,
+}
+
+impl NicLiveStats {
+    fn from_initial(nic: &NicTelemetry, now: Instant) -> Self {
+        Self {
+            last_sample: now,
+            prev_rx_bytes: nic.rx_bytes,
+            prev_tx_bytes: nic.tx_bytes,
+            prev_rx_pkts: nic.rx_packets,
+            prev_tx_pkts: nic.tx_packets,
+            prev_q_pkts: nic.rx_queue_pkts,
+            rx_bps: 0.0,
+            tx_bps: 0.0,
+            rx_pps: 0.0,
+            tx_pps: 0.0,
+            peak_rx_bps: 0.0,
+            peak_tx_bps: 0.0,
+            rx_q_delta: [0; 16],
+            rx_kbps_hist: VecDeque::with_capacity(HISTORY_LEN),
+            tx_kbps_hist: VecDeque::with_capacity(HISTORY_LEN),
+        }
+    }
+
+    fn update(&mut self, nic: &NicTelemetry, now: Instant) {
+        let dt = now.duration_since(self.last_sample).as_secs_f64();
+        if dt >= 0.02 {
+            let drx_b = nic.rx_bytes.saturating_sub(self.prev_rx_bytes);
+            let dtx_b = nic.tx_bytes.saturating_sub(self.prev_tx_bytes);
+            let drx_p = nic.rx_packets.saturating_sub(self.prev_rx_pkts);
+            let dtx_p = nic.tx_packets.saturating_sub(self.prev_tx_pkts);
+            self.rx_bps = (drx_b as f64) * 8.0 / dt;
+            self.tx_bps = (dtx_b as f64) * 8.0 / dt;
+            self.rx_pps = (drx_p as f64) / dt;
+            self.tx_pps = (dtx_p as f64) / dt;
+            if self.rx_bps > self.peak_rx_bps {
+                self.peak_rx_bps = self.rx_bps;
+            }
+            if self.tx_bps > self.peak_tx_bps {
+                self.peak_tx_bps = self.tx_bps;
+            }
+            for q in 0..16 {
+                self.rx_q_delta[q] = nic.rx_queue_pkts[q].saturating_sub(self.prev_q_pkts[q]);
+                self.prev_q_pkts[q] = nic.rx_queue_pkts[q];
+            }
+            push_ring(&mut self.rx_kbps_hist, (self.rx_bps / 1000.0).round() as u64);
+            push_ring(&mut self.tx_kbps_hist, (self.tx_bps / 1000.0).round() as u64);
+            self.prev_rx_bytes = nic.rx_bytes;
+            self.prev_tx_bytes = nic.tx_bytes;
+            self.prev_rx_pkts = nic.rx_packets;
+            self.prev_tx_pkts = nic.tx_packets;
+            self.last_sample = now;
+        }
+    }
+}
+
+pub fn format_rate_bps(bps: f64) -> String {
+    if bps >= 1e9 {
+        format!("{:.2} Gbps", bps / 1e9)
+    } else if bps >= 1e6 {
+        format!("{:.2} Mbps", bps / 1e6)
+    } else if bps >= 1e3 {
+        format!("{:.1} Kbps", bps / 1e3)
+    } else {
+        format!("{:.0} bps", bps)
+    }
+}
+
+pub fn format_bytes_human(bytes: u64) -> String {
+    let b = bytes as f64;
+    if b >= 1e12 {
+        format!("{:.2} TB", b / 1e12)
+    } else if b >= 1e9 {
+        format!("{:.2} GB", b / 1e9)
+    } else if b >= 1e6 {
+        format!("{:.2} MB", b / 1e6)
+    } else if b >= 1e3 {
+        format!("{:.1} KB", b / 1e3)
+    } else {
+        format!("{bytes} B")
     }
 }
 
@@ -157,6 +260,8 @@ pub struct App {
     // Live hardware telemetry
     pub cards: Vec<CardTelemetry>,
     pub nics: Vec<NicTelemetry>,
+    pub nic_stats: HashMap<String, NicLiveStats>,
+    pub selected_nic: usize,
 
     // Ring buffer of latest verdicts (newest first)
     pub verdicts: VecDeque<Verdict>,
@@ -191,7 +296,17 @@ impl App {
         let avail_card_mask = engine.available_card_mask();
         let (theta, frozen) = engine.homeostasis();
         let cards = NeuroEngine::read_cards_telemetry();
-        let nics = NeuroEngine::read_x540_telemetry();
+        let nics = NeuroEngine::read_all_nics_telemetry();
+        let now = Instant::now();
+        let mut nic_stats = HashMap::new();
+        for n in &nics {
+            nic_stats.insert(n.ifname.clone(), NicLiveStats::from_initial(n, now));
+        }
+        let selected_nic = cli
+            .iface
+            .as_ref()
+            .and_then(|ifn| nics.iter().position(|n| &n.ifname == ifn))
+            .unwrap_or(0);
         let sim_mode = if cli.sim_idle {
             SimMode::Idle
         } else if cli.no_sim_attacks {
@@ -234,7 +349,7 @@ impl App {
             search_mode: false,
             search_query: String::new(),
             selected_row: 0,
-            status_banner: "Ready — Press [1-5] tabs, [x] inject attack wave, [b] benign CDN burst, [t] theme, [?] help, [q] quit".to_string(),
+            status_banner: "Ready — Press [1-6] tabs, [x] inject attack wave, [b] benign CDN burst, [t] theme, [?] help, [q] quit".to_string(),
             tick_count: 0,
             total_packets: 0,
             total_flows: 0,
@@ -263,6 +378,8 @@ impl App {
             card1_temp_hist: VecDeque::with_capacity(HISTORY_LEN),
             cards,
             nics,
+            nic_stats,
+            selected_nic,
             verdicts: VecDeque::with_capacity(MAX_VERDICTS_LOG + 64),
             seed_counter: 1000,
         };
@@ -438,13 +555,51 @@ impl App {
 
     pub fn refresh_telemetry(&mut self) {
         self.cards = NeuroEngine::read_cards_telemetry();
-        self.nics = NeuroEngine::read_x540_telemetry();
+        self.nics = NeuroEngine::read_all_nics_telemetry();
+        let now = Instant::now();
+        for n in &self.nics {
+            self.nic_stats
+                .entry(n.ifname.clone())
+                .and_modify(|s| s.update(n, now))
+                .or_insert_with(|| NicLiveStats::from_initial(n, now));
+        }
+        if self.nics.is_empty() {
+            self.selected_nic = 0;
+        } else if self.selected_nic >= self.nics.len() {
+            self.selected_nic = self.nics.len() - 1;
+        }
         if let Some(c0) = self.cards.first() {
             push_ring(&mut self.card0_temp_hist, c0.temp_c.round().max(0.0) as u64);
         }
         if let Some(c1) = self.cards.get(1) {
             push_ring(&mut self.card1_temp_hist, c1.temp_c.round().max(0.0) as u64);
         }
+    }
+
+    pub fn aggregate_nic_rates(&self) -> (f64, f64, f64, f64) {
+        let mut rx_bps = 0.0;
+        let mut tx_bps = 0.0;
+        let mut rx_pps = 0.0;
+        let mut tx_pps = 0.0;
+        for n in &self.nics {
+            if let Some(s) = self.nic_stats.get(&n.ifname) {
+                rx_bps += s.rx_bps;
+                tx_bps += s.tx_bps;
+                rx_pps += s.rx_pps;
+                tx_pps += s.tx_pps;
+            }
+        }
+        (rx_bps, tx_bps, rx_pps, tx_pps)
+    }
+
+    pub fn nic_select_next(&mut self) {
+        if !self.nics.is_empty() && self.selected_nic + 1 < self.nics.len() {
+            self.selected_nic += 1;
+        }
+    }
+
+    pub fn nic_select_prev(&mut self) {
+        self.selected_nic = self.selected_nic.saturating_sub(1);
     }
 
     pub fn filtered_verdicts(&self) -> Vec<&Verdict> {

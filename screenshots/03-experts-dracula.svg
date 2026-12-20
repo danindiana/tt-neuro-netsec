@@ -142,7 +142,9 @@
     <line x1="362.6" y1="50.8" x2="362.6" y2="67.6" stroke="#44475a" stroke-width="1.2"/>
     <text x="383.6" y="63.6" fill="#f8f8f2">4:Silicon</text>
     <line x1="480.2" y1="50.8" x2="480.2" y2="67.6" stroke="#44475a" stroke-width="1.2"/>
-    <text x="501.2" y="63.6" fill="#f8f8f2">5:Audit</text>
+    <text x="501.2" y="63.6" fill="#f8f8f2">5:NICs</text>
+    <line x1="572.6" y1="50.8" x2="572.6" y2="67.6" stroke="#44475a" stroke-width="1.2"/>
+    <text x="593.6" y="63.6" fill="#f8f8f2">6:Audit</text>
     <line x1="833.0" y1="50.8" x2="833.0" y2="67.6" stroke="#bd93f9" stroke-width="1.2"/>
     <line x1="841.4" y1="50.8" x2="841.4" y2="67.6" stroke="#44475a" stroke-width="1.2"/>
     <text x="854.0" y="63.6" fill="#191a23" font-weight="bold">LIVE</text>
@@ -1176,30 +1178,29 @@
     <path d="M 1185.8 622.0 L 1185.8 630.4 L 1181.6 630.4" fill="none" stroke="#44475a" stroke-width="1.2"/>
     <text x="22.4" y="651.6" fill="#8be9fd">▸</text>
     <text x="39.2" y="651.6" fill="#f8f8f2">[OOD BENIGN BURST] 40 Heavy 4K/CDN TCP Downloads (1680 pkts) -&gt; False Positives = 0/40 (0.0% FPR!)</text>
-    <text x="22.4" y="668.4" fill="#8be9fd" font-weight="bold">[1-5/Tab]</text>
+    <text x="22.4" y="668.4" fill="#8be9fd" font-weight="bold">[1-6/Tab]</text>
     <text x="106.4" y="668.4" fill="#6272a4">Views</text>
     <text x="165.2" y="668.4" fill="#ff5555" font-weight="bold">[x]</text>
     <text x="198.8" y="668.4" fill="#6272a4">Wave</text>
     <text x="249.2" y="668.4" fill="#50fa7b" font-weight="bold">[b]</text>
     <text x="282.8" y="668.4" fill="#6272a4">Benign</text>
     <text x="350.0" y="668.4" fill="#f1fa8c" font-weight="bold">[s]</text>
-    <text x="383.6" y="668.4" fill="#6272a4">Sim:ON</text>
-    <text x="450.8" y="668.4" fill="#bd93f9" font-weight="bold">[/]</text>
-    <text x="484.4" y="668.4" fill="#6272a4">Filter</text>
-    <text x="551.6" y="668.4" fill="#f1fa8c" font-weight="bold">[a]</text>
-    <text x="585.2" y="668.4" fill="#6272a4">All/Anom</text>
-    <text x="669.2" y="668.4" fill="#ff79c6" font-weight="bold">[e]</text>
-    <text x="702.8" y="668.4" fill="#6272a4">Export</text>
-    <text x="770.0" y="668.4" fill="#f1fa8c" font-weight="bold">[[]]</text>
-    <text x="812.0" y="668.4" fill="#6272a4">θ</text>
-    <text x="837.2" y="668.4" fill="#50fa7b" font-weight="bold">[c]</text>
-    <text x="870.8" y="668.4" fill="#6272a4">Cal</text>
-    <text x="912.8" y="668.4" fill="#8be9fd" font-weight="bold">[d]</text>
-    <text x="946.4" y="668.4" fill="#6272a4">Card</text>
-    <text x="996.8" y="668.4" fill="#8be9fd" font-weight="bold">[t]</text>
-    <text x="1030.4" y="668.4" fill="#6272a4">Theme</text>
-    <text x="1089.2" y="668.4" fill="#bd93f9" font-weight="bold">[+/-]</text>
-    <text x="1139.6" y="668.4" fill="#6272a4">Spd</text>
-    <text x="1181.6" y="668.4" fill="#f1fa8c" font-weight="bold">[</text>
+    <text x="383.6" y="668.4" fill="#6272a4">Sim:All</text>
+    <text x="459.2" y="668.4" fill="#bd93f9" font-weight="bold">[/]</text>
+    <text x="492.8" y="668.4" fill="#6272a4">Filter</text>
+    <text x="560.0" y="668.4" fill="#f1fa8c" font-weight="bold">[a]</text>
+    <text x="593.6" y="668.4" fill="#6272a4">All/Anom</text>
+    <text x="677.6" y="668.4" fill="#ff79c6" font-weight="bold">[e]</text>
+    <text x="711.2" y="668.4" fill="#6272a4">Export</text>
+    <text x="778.4" y="668.4" fill="#f1fa8c" font-weight="bold">[[]]</text>
+    <text x="820.4" y="668.4" fill="#6272a4">θ</text>
+    <text x="845.6" y="668.4" fill="#50fa7b" font-weight="bold">[c]</text>
+    <text x="879.2" y="668.4" fill="#6272a4">Cal</text>
+    <text x="921.2" y="668.4" fill="#8be9fd" font-weight="bold">[d]</text>
+    <text x="954.8" y="668.4" fill="#6272a4">Card</text>
+    <text x="1005.2" y="668.4" fill="#8be9fd" font-weight="bold">[t]</text>
+    <text x="1038.8" y="668.4" fill="#6272a4">Theme</text>
+    <text x="1097.6" y="668.4" fill="#bd93f9" font-weight="bold">[+/-]</text>
+    <text x="1148.0" y="668.4" fill="#6272a4">Spd</text>
   </g>
 </svg>
