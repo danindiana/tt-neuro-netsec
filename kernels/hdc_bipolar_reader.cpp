@@ -1,6 +1,5 @@
 // ============================================================================
-// Custom RISC-V Tensix Reader Kernel: Single-Pass Fused L1 HDC Bipolar Sign
-// Replaces 3 unfused DRAM ops (gez + mul(2) + sub(1)) with 1 L1 tile pass!
+// Custom RISC-V Tensix Reader Kernel v2: Batched HDC Bipolar Sign Reader
 // ============================================================================
 #include <stdint.h>
 #include "dataflow_api.h"
@@ -10,20 +9,21 @@ void kernel_main() {
     const uint32_t start_tile = get_arg_val<uint32_t>(1);
     const uint32_t num_tiles  = get_arg_val<uint32_t>(2);
 
-    constexpr uint32_t cb_in  = tt::CBIndex::c_0;
+    constexpr uint32_t cb_in = tt::CBIndex::c_0;
+    constexpr uint32_t BLOCK = 8u;
     const uint32_t tile_bytes = get_tile_size(cb_in);
     const DataFormat df       = get_dataformat(cb_in);
+    const InterleavedAddrGenFast<true> s_in = {.bank_base_address = in_addr, .page_size = tile_bytes, .data_format = df};
 
-    const InterleavedAddrGenFast<true> s_in = {
-        .bank_base_address = in_addr,
-        .page_size = tile_bytes,
-        .data_format = df
-    };
-
-    for (uint32_t i = 0; i < num_tiles; ++i) {
-        cb_reserve_back(cb_in, 1);
-        noc_async_read_tile(start_tile + i, s_in, get_write_ptr(cb_in));
+    for (uint32_t t = 0; t < num_tiles; t += BLOCK) {
+        const uint32_t b = (num_tiles - t < BLOCK) ? (num_tiles - t) : BLOCK;
+        cb_reserve_back(cb_in, b);
+        uint32_t l1_in = get_write_ptr(cb_in);
+        for (uint32_t j = 0; j < b; ++j) {
+            noc_async_read_tile(start_tile + t + j, s_in, l1_in);
+            l1_in += tile_bytes;
+        }
         noc_async_read_barrier();
-        cb_push_back(cb_in, 1);
+        cb_push_back(cb_in, b);
     }
 }

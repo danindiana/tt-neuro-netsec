@@ -313,9 +313,10 @@ class TTGrayskullBackend {
         cp->num_cores = nc;
 
         const uint32_t tile_bytes = 2048;
+        // 16-tile double-buffered CBs (2 x BLOCK=8) for full pipelined NoC/TRISC overlap
         for (uint32_t i = 0; i < num_cbs; ++i) {
             auto idx = static_cast<tt::CBIndex>(i);
-            CircularBufferConfig cb = CircularBufferConfig(2 * tile_bytes, {{idx, tt::DataFormat::Float16_b}})
+            CircularBufferConfig cb = CircularBufferConfig(16 * tile_bytes, {{idx, tt::DataFormat::Float16_b}})
                                           .set_page_size(idx, tile_bytes);
             CreateCircularBuffer(cp->prog, all_cores, cb);
         }
@@ -435,11 +436,11 @@ class TTGrayskullBackend {
         sc->lsm_s_a   = upload_tile_f32(ctx.dev, zl, M_pad, LSM_RESERVOIR);
         sc->lsm_s_b   = upload_tile_f32(ctx.dev, zl, M_pad, LSM_RESERVOIR);
 
-        sc->prog_lif1  = build_cached_prog(ctx.dev, lif_reader_, lif_compute_, lif_writer_, M_pad, SNN_HIDDEN_1,  8);
-        sc->prog_lif2  = build_cached_prog(ctx.dev, lif_reader_, lif_compute_, lif_writer_, M_pad, SNN_HIDDEN_2,  8);
-        sc->prog_lsm   = build_cached_prog(ctx.dev, lsm_reader_, lsm_compute_, lsm_writer_, M_pad, LSM_RESERVOIR, 8);
+        sc->prog_lif1  = build_cached_prog(ctx.dev, lif_reader_, lif_compute_, lif_writer_, M_pad, SNN_HIDDEN_1,  6);
+        sc->prog_lif2  = build_cached_prog(ctx.dev, lif_reader_, lif_compute_, lif_writer_, M_pad, SNN_HIDDEN_2,  6);
+        sc->prog_lsm   = build_cached_prog(ctx.dev, lsm_reader_, lsm_compute_, lsm_writer_, M_pad, LSM_RESERVOIR, 6);
         sc->prog_hdc   = build_cached_prog(ctx.dev, hdc_reader_, hdc_compute_, hdc_writer_, M_pad, HDC_DIM,       2);
-        sc->prog_ae_sq = build_cached_prog(ctx.dev, ae_reader_,  ae_compute_,  ae_writer_,  M_pad, FEATURE_DIM,   6);
+        sc->prog_ae_sq = build_cached_prog(ctx.dev, ae_reader_,  ae_compute_,  ae_writer_,  M_pad, FEATURE_DIM,   4);
 
         auto& ref = *sc;
         ctx.scratch_cache[M_pad] = std::move(sc);
@@ -904,7 +905,7 @@ public:
                 Finish(dev->command_queue());
                 r.unfused_us = us_since(t0) / iters;
 
-                auto cp = build_cached_prog(dev, lif_reader_, lif_compute_, lif_writer_, rows, cols, 8);
+                auto cp = build_cached_prog(dev, lif_reader_, lif_compute_, lif_writer_, rows, cols, 6);
                 r.cores_used = cp->num_cores;
                 run_cached_lif(dev, *cp, d_vp, d_is, d_bt, d_sp, d_vn, theta);
                 Finish(dev->command_queue());
@@ -954,7 +955,7 @@ public:
                 Finish(dev->command_queue());
                 r.unfused_us = us_since(t0) / iters;
 
-                auto cp = build_cached_prog(dev, lsm_reader_, lsm_compute_, lsm_writer_, rows, cols, 8);
+                auto cp = build_cached_prog(dev, lsm_reader_, lsm_compute_, lsm_writer_, rows, cols, 6);
                 r.cores_used = cp->num_cores;
                 run_cached_lsm(dev, *cp, d_up, d_dr, d_un, d_so, lam, thr);
                 Finish(dev->command_queue());
@@ -1044,7 +1045,7 @@ public:
                 Finish(dev->command_queue());
                 r.unfused_us = us_since(t0) / iters;
 
-                auto cp = build_cached_prog(dev, ae_reader_, ae_compute_, ae_writer_, rows, cols, 6);
+                auto cp = build_cached_prog(dev, ae_reader_, ae_compute_, ae_writer_, rows, cols, 4);
                 r.cores_used = cp->num_cores;
                 run_cached_ae_sqerr(dev, *cp, d_x, d_xh, d_is, d_out);
                 Finish(dev->command_queue());

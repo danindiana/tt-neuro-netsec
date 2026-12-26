@@ -1,78 +1,52 @@
 // ============================================================================
-// Custom RISC-V Tensix Compute Kernel: Single-Pass Fused L1 AE Standardized MSE
-// Computes E_sq = ((X - X_hat) * inv_sd)^2 in Tensix L1 SRAM (zero DRAM spill!)
-// Contiguous CB0..CB5:
-//   CB0=X_in, CB1=X_hat, CB2=InvSd, CB3=Diff(scratch), CB4=Scaled(scratch), CB5=E_sq(out)
+// Custom RISC-V Tensix Compute Kernel v2: SINGLE-PASS ZERO-SPILL AE Std MSE
+// Computes E_sq = ((X - X_hat) * inv_sd)^2 in ONE SINGLE DST PASS!!
+//   - Collapses 3 stages / 2 scratch CBs -> 1 stage / 0 scratch CBs (CB0..CB3)!
+//   - Uses sub_tiles -> DEST_TO_SRCA ELWMUL(InvSd) -> square_tile (BLOCK=8)!
 // ============================================================================
 #include <cstdint>
 #include "compute_kernel_api.h"
 #include "compute_kernel_api/eltwise_binary.h"
+#include "compute_kernel_api/eltwise_unary/eltwise_unary.h"
 
 namespace NAMESPACE {
 void MAIN {
     const uint32_t num_tiles = get_arg_val<uint32_t>(0);
 
-    constexpr uint32_t cb_x      = tt::CBIndex::c_0;
-    constexpr uint32_t cb_xhat   = tt::CBIndex::c_1;
-    constexpr uint32_t cb_inv    = tt::CBIndex::c_2;
-    constexpr uint32_t cb_diff   = tt::CBIndex::c_3;
-    constexpr uint32_t cb_scaled = tt::CBIndex::c_4;
-    constexpr uint32_t cb_out    = tt::CBIndex::c_5;
+    constexpr uint32_t cb_x    = tt::CBIndex::c_0;
+    constexpr uint32_t cb_xhat = tt::CBIndex::c_1;
+    constexpr uint32_t cb_inv  = tt::CBIndex::c_2;
+    constexpr uint32_t cb_out  = tt::CBIndex::c_3; // Contiguous CB0..CB3, ZERO scratch!
+    constexpr uint32_t BLOCK   = 8u;
 
     binary_op_init_common(cb_x, cb_xhat, cb_out);
 
-    for (uint32_t t = 0; t < num_tiles; ++t) {
-        // Stage 1: Diff = X - X_hat -> CB3
-        cb_wait_front(cb_x, 1);
-        cb_wait_front(cb_xhat, 1);
-        cb_reserve_back(cb_diff, 1);
+    for (uint32_t t = 0; t < num_tiles; t += BLOCK) {
+        const uint32_t b = (num_tiles - t < BLOCK) ? (num_tiles - t) : BLOCK;
+        cb_wait_front(cb_x,    b);
+        cb_wait_front(cb_xhat, b);
+        cb_wait_front(cb_inv,  b);
+        cb_reserve_back(cb_out, b);
 
+        tile_regs_acquire();
         sub_tiles_init(cb_x, cb_xhat);
-        tile_regs_acquire();
-        sub_tiles(cb_x, cb_xhat, 0, 0, 0);
+        for (uint32_t j = 0; j < b; ++j) sub_tiles(cb_x, cb_xhat, j, j, j);
+        binary_dest_reuse_tiles_init<ELWMUL, EltwiseBinaryReuseDestType::DEST_TO_SRCA>(cb_inv);
+        for (uint32_t j = 0; j < b; ++j) {
+            binary_dest_reuse_tiles<ELWMUL, EltwiseBinaryReuseDestType::DEST_TO_SRCA>(cb_inv, j, j);
+        }
+        square_tile_init();
+        for (uint32_t j = 0; j < b; ++j) square_tile(j);
         tile_regs_commit();
 
         tile_regs_wait();
-        pack_tile(0, cb_diff);
+        for (uint32_t j = 0; j < b; ++j) pack_tile(j, cb_out);
         tile_regs_release();
 
-        cb_pop_front(cb_x, 1);
-        cb_pop_front(cb_xhat, 1);
-        cb_push_back(cb_diff, 1);
-
-        // Stage 2: Scaled = Diff * InvSd -> CB4
-        cb_wait_front(cb_diff, 1);
-        cb_wait_front(cb_inv, 1);
-        cb_reserve_back(cb_scaled, 1);
-
-        mul_tiles_init(cb_diff, cb_inv);
-        tile_regs_acquire();
-        mul_tiles(cb_diff, cb_inv, 0, 0, 0);
-        tile_regs_commit();
-
-        tile_regs_wait();
-        pack_tile(0, cb_scaled);
-        tile_regs_release();
-
-        cb_pop_front(cb_diff, 1);
-        cb_pop_front(cb_inv, 1);
-        cb_push_back(cb_scaled, 1);
-
-        // Stage 3: E_sq = Scaled * Scaled -> CB5
-        cb_wait_front(cb_scaled, 1);
-        cb_reserve_back(cb_out, 1);
-
-        mul_tiles_init(cb_scaled, cb_scaled);
-        tile_regs_acquire();
-        mul_tiles(cb_scaled, cb_scaled, 0, 0, 0);
-        tile_regs_commit();
-
-        tile_regs_wait();
-        pack_tile(0, cb_out);
-        tile_regs_release();
-
-        cb_pop_front(cb_scaled, 1);
-        cb_push_back(cb_out, 1);
+        cb_pop_front(cb_x,    b);
+        cb_pop_front(cb_xhat, b);
+        cb_pop_front(cb_inv,  b);
+        cb_push_back(cb_out,  b);
     }
 }
 } // namespace NAMESPACE

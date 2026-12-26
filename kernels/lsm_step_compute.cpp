@@ -1,6 +1,9 @@
 // ============================================================================
-// Custom RISC-V Tensix Compute Kernel: Fused L1 Spiking Liquid State Machine
-// Contiguous CB indices c_0..c_7 for peak dispatch performance!
+// Custom RISC-V Tensix Compute Kernel v2: DEST_TO_SRCA Fused L1 Spiking LSM
+// Collapses 5 stages / 4 scratch CBs -> 3 stages / 2 scratch CBs (CB0..CB5)!
+//   Pass 1 (BLOCK=8): D_act = lambda * tanh(Drive) -> CB2
+//   Pass 2 (BLOCK=8): U_next = (1-lambda)*U_prev + D_act (DEST_TO_SRCA!) -> CB4 (DRAM) & CB3 (L1)
+//   Pass 3 (BLOCK=8): S_out  = Heaviside(U_next - theta_r) * U_next (DEST_TO_SRCA!) -> CB5 (DRAM)
 // ============================================================================
 #include <cstdint>
 #include "compute_kernel_api.h"
@@ -18,108 +21,89 @@ void MAIN {
 
     constexpr uint32_t cb_u     = tt::CBIndex::c_0;
     constexpr uint32_t cb_d     = tt::CBIndex::c_1;
-    constexpr uint32_t cb_uleak = tt::CBIndex::c_2;
-    constexpr uint32_t cb_dact  = tt::CBIndex::c_3;
-    constexpr uint32_t cb_mask  = tt::CBIndex::c_4;
-    constexpr uint32_t cb_utmp  = tt::CBIndex::c_5;
-    constexpr uint32_t cb_unext = tt::CBIndex::c_6;
-    constexpr uint32_t cb_sout  = tt::CBIndex::c_7;
+    constexpr uint32_t cb_dact  = tt::CBIndex::c_2; // Scratch 1: lambda * tanh(Drive)
+    constexpr uint32_t cb_utmp  = tt::CBIndex::c_3; // Scratch 2: L1 copy of U_next
+    constexpr uint32_t cb_unext = tt::CBIndex::c_4; // Output U_next
+    constexpr uint32_t cb_sout  = tt::CBIndex::c_5; // Output S_out (contiguous CB0..CB5!)
+    constexpr uint32_t BLOCK    = 8u;
 
-    binary_op_init_common(cb_u, cb_d, cb_unext);
+    unary_op_init_common(cb_d, cb_unext);
 
-    for (uint32_t t = 0; t < num_tiles; ++t) {
-        // Stage 1: U_leak = (1 - lambda) * U_prev -> CB2
-        cb_wait_front(cb_u, 1);
-        cb_reserve_back(cb_uleak, 1);
+    for (uint32_t t = 0; t < num_tiles; t += BLOCK) {
+        const uint32_t b = (num_tiles - t < BLOCK) ? (num_tiles - t) : BLOCK;
 
-        copy_tile_to_dst_init_short(cb_u);
-        binop_with_scalar_tile_init();
+        // Pass 1: D_act = lambda * tanh(Drive) -> CB2
+        cb_wait_front(cb_d, b);
+        cb_reserve_back(cb_dact, b);
+
         tile_regs_acquire();
-        copy_tile(cb_u, 0, 0);
-        mul_unary_tile(0, one_minus_l_bits);
-        tile_regs_commit();
-
-        tile_regs_wait();
-        pack_tile(0, cb_uleak);
-        tile_regs_release();
-
-        cb_pop_front(cb_u, 1);
-        cb_push_back(cb_uleak, 1);
-
-        // Stage 2: D_act = lambda * tanh(Drive) -> CB3
-        cb_wait_front(cb_d, 1);
-        cb_reserve_back(cb_dact, 1);
-
         copy_tile_to_dst_init_short(cb_d);
+        for (uint32_t j = 0; j < b; ++j) copy_tile(cb_d, j, j);
         tanh_tile_init();
+        for (uint32_t j = 0; j < b; ++j) tanh_tile(j);
         binop_with_scalar_tile_init();
-        tile_regs_acquire();
-        copy_tile(cb_d, 0, 0);
-        tanh_tile(0);
-        mul_unary_tile(0, lambda_bits);
+        for (uint32_t j = 0; j < b; ++j) mul_unary_tile(j, lambda_bits);
         tile_regs_commit();
 
         tile_regs_wait();
-        pack_tile(0, cb_dact);
+        for (uint32_t j = 0; j < b; ++j) pack_tile(j, cb_dact);
         tile_regs_release();
 
-        cb_pop_front(cb_d, 1);
-        cb_push_back(cb_dact, 1);
+        cb_pop_front(cb_d, b);
+        cb_push_back(cb_dact, b);
 
-        // Stage 3: U_next = U_leak + D_act -> CB6 (writer) & CB5 (local copy)
-        cb_wait_front(cb_uleak, 1);
-        cb_wait_front(cb_dact, 1);
-        cb_reserve_back(cb_unext, 1);
-        cb_reserve_back(cb_utmp, 1);
+        // Pass 2: U_next = (1-lambda)*U_prev + D_act -> CB4 (DRAM) & CB3 (L1)
+        cb_wait_front(cb_u,    b);
+        cb_wait_front(cb_dact, b);
+        cb_reserve_back(cb_unext, b);
+        cb_reserve_back(cb_utmp,  b);
 
-        add_tiles_init(cb_uleak, cb_dact);
         tile_regs_acquire();
-        add_tiles(cb_uleak, cb_dact, 0, 0, 0);
+        copy_tile_to_dst_init_short(cb_u);
+        for (uint32_t j = 0; j < b; ++j) copy_tile(cb_u, j, j);
+        binop_with_scalar_tile_init();
+        for (uint32_t j = 0; j < b; ++j) mul_unary_tile(j, one_minus_l_bits);
+        binary_dest_reuse_tiles_init<ELWADD, EltwiseBinaryReuseDestType::DEST_TO_SRCA>(cb_dact);
+        for (uint32_t j = 0; j < b; ++j) {
+            binary_dest_reuse_tiles<ELWADD, EltwiseBinaryReuseDestType::DEST_TO_SRCA>(cb_dact, j, j);
+        }
         tile_regs_commit();
 
         tile_regs_wait();
-        pack_tile(0, cb_unext);
-        pack_tile(0, cb_utmp);
+        for (uint32_t j = 0; j < b; ++j) {
+            pack_tile(j, cb_unext);
+            pack_tile(j, cb_utmp);
+        }
         tile_regs_release();
 
-        cb_pop_front(cb_uleak, 1);
-        cb_pop_front(cb_dact, 1);
-        cb_push_back(cb_unext, 1);
-        cb_push_back(cb_utmp, 1);
+        cb_pop_front(cb_u,    b);
+        cb_pop_front(cb_dact, b);
+        cb_push_back(cb_unext, b);
+        cb_push_back(cb_utmp,  b);
 
-        // Stage 4: Mask = Heaviside(U_next - theta_r) -> CB4, S_out = U_next * Mask -> CB7
-        cb_wait_front(cb_utmp, 1);
-        cb_reserve_back(cb_mask, 1);
+        // Pass 3: S_out = Heaviside(U_next - theta_r) * U_next -> CB5 (zero CB_mask spill!)
+        cb_wait_front(cb_utmp, b);
+        cb_reserve_back(cb_sout, b);
 
+        tile_regs_acquire();
         copy_tile_to_dst_init_short(cb_utmp);
+        for (uint32_t j = 0; j < b; ++j) copy_tile(cb_utmp, j, j);
         binop_with_scalar_tile_init();
+        for (uint32_t j = 0; j < b; ++j) sub_unary_tile(j, theta_r_bits);
         gez_tile_init();
-        tile_regs_acquire();
-        copy_tile(cb_utmp, 0, 0);
-        sub_unary_tile(0, theta_r_bits);
-        gez_tile(0);
+        for (uint32_t j = 0; j < b; ++j) gez_tile(j);
+        binary_dest_reuse_tiles_init<ELWMUL, EltwiseBinaryReuseDestType::DEST_TO_SRCA>(cb_utmp);
+        for (uint32_t j = 0; j < b; ++j) {
+            binary_dest_reuse_tiles<ELWMUL, EltwiseBinaryReuseDestType::DEST_TO_SRCA>(cb_utmp, j, j);
+        }
         tile_regs_commit();
 
         tile_regs_wait();
-        pack_tile(0, cb_mask);
-        tile_regs_release();
-        cb_push_back(cb_mask, 1);
-
-        cb_wait_front(cb_mask, 1);
-        cb_reserve_back(cb_sout, 1);
-
-        mul_tiles_init(cb_utmp, cb_mask);
-        tile_regs_acquire();
-        mul_tiles(cb_utmp, cb_mask, 0, 0, 0);
-        tile_regs_commit();
-
-        tile_regs_wait();
-        pack_tile(0, cb_sout);
+        for (uint32_t j = 0; j < b; ++j) pack_tile(j, cb_sout);
         tile_regs_release();
 
-        cb_pop_front(cb_utmp, 1);
-        cb_pop_front(cb_mask, 1);
-        cb_push_back(cb_sout, 1);
+        cb_pop_front(cb_utmp, b);
+        cb_push_back(cb_sout, b);
     }
 }
 } // namespace NAMESPACE
