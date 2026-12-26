@@ -198,6 +198,56 @@ int main() {
         float s_w = eval_d2had(x_opp, proto, w_hi);
         CHECK(std::abs(s_w - 5.0f) < 1e-5f,
               "Kernel #5 D2H-AD-HDC: density weight W_dens scales anomaly distance linearly");
+
+        // 6d. Kernel #6 DualRV32I-1Bit-HDC-IDS 2-level 512-bit CSA + nibble SWAR exactness sweep
+        auto csa_hamming_512 = [](const uint32_t* a, const uint32_t* b) -> uint32_t {
+            auto csa = [](uint32_t& ones, uint32_t& twos, uint32_t x, uint32_t y, uint32_t z) {
+                uint32_t u = x ^ y;
+                ones = u ^ z;
+                twos = (x & y) | (u & z);
+            };
+            auto nib = [](uint32_t v) -> uint32_t {
+                v = v - ((v >> 1) & 0x55555555u);
+                return (v & 0x33333333u) + ((v >> 2) & 0x33333333u);
+            };
+            uint32_t o0, t0, o1, t1, o2, t2, oo0, ot0, to0, f0;
+            csa(o0, t0, a[0] ^ b[0], a[1] ^ b[1], a[2] ^ b[2]);
+            csa(o1, t1, a[3] ^ b[3], a[4] ^ b[4], a[5] ^ b[5]);
+            csa(o2, t2, a[6] ^ b[6], a[7] ^ b[7], a[8] ^ b[8]);
+            csa(oo0, ot0, o0, o1, o2);
+            csa(to0, f0,  t0, t1, t2);
+            uint32_t o3, t3, o4, t4, oo1, ot1, to1, f1, t_fin, f2;
+            csa(o3, t3, a[9]  ^ b[9],  a[10] ^ b[10], a[11] ^ b[11]);
+            csa(o4, t4, a[12] ^ b[12], a[13] ^ b[13], a[14] ^ b[14]);
+            csa(oo1, ot1, o3, o4, a[15] ^ b[15]);
+            csa(to1, f1,  t3, t4, ot0);
+            csa(t_fin, f2, to0, to1, ot1);
+            uint32_t n1 = nib(oo0) + nib(oo1);
+            uint32_t n2 = nib(t_fin);
+            uint32_t n4 = nib(f0) + nib(f1) + nib(f2);
+            constexpr uint32_t M4 = 0x0F0F0F0Fu;
+            uint32_t b1 = (n1 & M4) + ((n1 >> 4) & M4);
+            uint32_t b2 = (n2 & M4) + ((n2 >> 4) & M4);
+            uint32_t b4 = (n4 & M4) + ((n4 >> 4) & M4);
+            uint32_t acc = b1 + (b2 << 1) + (b4 << 2);
+            uint32_t lo  = (acc & 0x00FF00FFu) + ((acc >> 8) & 0x00FF00FFu);
+            return (lo + (lo >> 16)) & 0x3FFu;
+        };
+        std::mt19937 rng_csa(9999u);
+        uint32_t va[16], vb[16];
+        bool csa_ok = true;
+        // Test all-zero (0), all-one (512), and 1000 random 512-bit pairs
+        for (int trial = 0; trial < 1002; ++trial) {
+            uint32_t ref_d = 0u;
+            for (int w = 0; w < 16; ++w) {
+                if (trial == 0)      { va[w] = 0u;          vb[w] = 0u; }
+                else if (trial == 1) { va[w] = 0xFFFFFFFFu; vb[w] = 0u; }
+                else                 { va[w] = rng_csa();   vb[w] = rng_csa(); }
+                ref_d += static_cast<uint32_t>(__builtin_popcount(va[w] ^ vb[w]));
+            }
+            if (csa_hamming_512(va, vb) != ref_d) { csa_ok = false; break; }
+        }
+        CHECK(csa_ok, "Kernel #6 DualRV32I-1Bit-HDC-IDS 512-bit CSA popcount bit-exact (0, 512, 1000 random)");
     }
 
     std::cout << "\n=== Summary: " << g_pass << " PASSED, " << g_fail << " FAILED ===\n";
