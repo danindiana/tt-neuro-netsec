@@ -248,6 +248,36 @@ int main() {
             if (csa_hamming_512(va, vb) != ref_d) { csa_ok = false; break; }
         }
         CHECK(csa_ok, "Kernel #6 DualRV32I-1Bit-HDC-IDS 512-bit CSA popcount bit-exact (0, 512, 1000 random)");
+
+        // 6e. Kernel #7 Fused-L1-Kitsune-ZScore algebraic identity & anomaly monotonicity invariants
+        {
+            const float lam = 0.90f, one_m = 1.0f - lam, ratio = one_m / lam, eps = 0.05f;
+            const size_t D = 256;
+            auto eval_kitsune = [&](const std::vector<float>& x, const std::vector<float>& mu,
+                                    const std::vector<float>& var, std::vector<float>& mu_n,
+                                    std::vector<float>& var_n) -> float {
+                mu_n.resize(D); var_n.resize(D);
+                double acc = 0.0;
+                for (size_t j = 0; j < D; ++j) {
+                    float d = x[j] - mu[j];
+                    mu_n[j] = mu[j] + one_m * d;
+                    // Algebraic identity verified against direct formula:
+                    float v_factored = lam * (var[j] + ratio * (d * d));
+                    float v_direct   = lam * var[j] + one_m * (d * d);
+                    assert(std::abs(v_factored - v_direct) < 1e-6f);
+                    var_n[j] = v_factored;
+                    acc += static_cast<double>((d * d) / (var[j] + eps));
+                }
+                return static_cast<float>(acc / static_cast<double>(D));
+            };
+            std::vector<float> mu(D, 1.25f), var(D, 0.20f), x_eq = mu, x_out(D, 3.75f), m1, v1, m2, v2;
+            float s_eq  = eval_kitsune(x_eq,  mu, var, m1, v1);
+            float s_out = eval_kitsune(x_out, mu, var, m2, v2);
+            CHECK(std::abs(s_eq) < 1e-7f && std::abs(m1[0] - mu[0]) < 1e-6f && std::abs(v1[0] - lam * var[0]) < 1e-6f,
+                  "Kernel #7 Kitsune-ZScore: zero anomaly & exact variance decay when X == Mu");
+            CHECK(s_out > 24.9f && s_out < 25.1f && m2[0] > mu[0] && v2[0] > var[0],
+                  "Kernel #7 Kitsune-ZScore: exact Chi-squared=25.0 outlier spike & positive EWMA drift");
+        }
     }
 
     std::cout << "\n=== Summary: " << g_pass << " PASSED, " << g_fail << " FAILED ===\n";

@@ -231,6 +231,7 @@ class TTGrayskullBackend {
     std::string ae_reader_,  ae_compute_,  ae_writer_;
     std::string d2had_reader_, d2had_compute_, d2had_writer_;
     std::string bin_hdc_rv32_;
+    std::string kitsune_reader_, kitsune_compute_, kitsune_writer_;
 
     std::vector<float> h_snn_b1_, h_snn_b2_, h_ae_b1_, h_ae_b2_, h_ae_b3_, h_ae_b4_;
     float snn_theta_  = 0.85f;
@@ -728,13 +729,17 @@ public:
         d2had_compute_ = std::filesystem::absolute(kernel_dir_ + "/hdc_d2had_score_compute.cpp").string();
         d2had_writer_  = std::filesystem::absolute(kernel_dir_ + "/hdc_d2had_score_writer.cpp").string();
         bin_hdc_rv32_  = std::filesystem::absolute(kernel_dir_ + "/hdc_binary_hamming_rv32.cpp").string();
+        kitsune_reader_  = std::filesystem::absolute(kernel_dir_ + "/kitsune_zscore_ll_reader.cpp").string();
+        kitsune_compute_ = std::filesystem::absolute(kernel_dir_ + "/kitsune_zscore_ll_compute.cpp").string();
+        kitsune_writer_  = std::filesystem::absolute(kernel_dir_ + "/kitsune_zscore_ll_writer.cpp").string();
 
         for (const auto& p : {lif_reader_, lif_compute_, lif_writer_,
                               lsm_reader_, lsm_compute_, lsm_writer_,
                               hdc_reader_, hdc_compute_, hdc_writer_,
                               ae_reader_,  ae_compute_,  ae_writer_,
                               d2had_reader_, d2had_compute_, d2had_writer_,
-                              bin_hdc_rv32_}) {
+                              bin_hdc_rv32_,
+                              kitsune_reader_, kitsune_compute_, kitsune_writer_}) {
             if (!std::filesystem::exists(p)) {
                 throw std::runtime_error("Missing RISC-V Tensix kernel file: " + p);
             }
@@ -1318,6 +1323,146 @@ public:
                 Finish(cq);
                 r.fused_us = us_since(t1) / iters;
                 r.speedup  = r.unfused_us / std::max(r.fused_us, 1e-3);
+                results.push_back(r);
+            }
+
+            // Kernel 7: Fused L1 Kitsune/AfterImage Online Damped-Stats + Chi-Squared Anomaly Scorer
+            //           Fuses 14 ops per flow vector (D=256, Kt=8) completely in L1 SRAM (CB0..CB7, HiFi4):
+            //             Mu_next  = Mu + (1 - lam) * (X - Mu)
+            //             Var_next = lam * Var + (1 - lam) * (X - Mu)^2
+            //             Score    = (1/D) * sum_j (X - Mu)^2 / (Var + eps)
+            {
+                const uint32_t k_rows = std::max(rows, 2048u);
+                const uint32_t k_cols = 256u; // Kt = 8 -> fits completely in DST[0..7]!
+                const uint32_t Mt     = k_rows / 32u;
+                const uint32_t Kt     = k_cols / 32u;
+                const size_t   nk     = static_cast<size_t>(k_rows) * k_cols;
+                const float    lam    = 0.90f;
+                const float    one_m  = 1.0f - lam;
+                const float    ratio  = one_m / lam;
+                const float    eps    = 0.05f;
+
+                KernelBenchResult r;
+                r.kernel_name = "Fused-L1-Kitsune-ZScore"; r.card_name = cname;
+                r.rows = k_rows; r.cols = k_cols; r.total_cores = tot_c;
+
+                std::vector<float> hx(nk), hmu(nk), hvar(nk);
+                std::vector<float> ref_mu(nk), ref_var(nk), ref_score(k_rows, 0.0f);
+                for (uint32_t row = 0; row < k_rows; ++row) {
+                    const float outlier_scale = ((row % 19u) == 0u) ? 2.5f : 0.4f;
+                    double acc = 0.0;
+                    for (uint32_t j = 0; j < k_cols; ++j) {
+                        const size_t idx = static_cast<size_t>(row) * k_cols + j;
+                        const float mu  = 0.5f * std::sin(static_cast<float>(row) * 0.07f + static_cast<float>(j) * 0.03f);
+                        const float var = 0.25f + 0.20f * std::abs(std::cos(static_cast<float>(idx) * 0.017f));
+                        const float dlt = outlier_scale * std::sin(static_cast<float>(idx) * 0.051f);
+                        const float xv  = mu + dlt;
+                        hx[idx]      = xv;
+                        hmu[idx]     = mu;
+                        hvar[idx]    = var;
+                        ref_mu[idx]  = mu + one_m * dlt;
+                        ref_var[idx] = lam * var + one_m * dlt * dlt;
+                        acc += static_cast<double>(dlt * dlt / (var + eps));
+                    }
+                    ref_score[row] = static_cast<float>(acc / static_cast<double>(k_cols));
+                }
+
+                std::vector<float> inv_d_col(static_cast<size_t>(k_cols) * 32u, 0.0f);
+                for (uint32_t j = 0; j < k_cols; ++j) inv_d_col[static_cast<size_t>(j) * 32u] = 1.0f / static_cast<float>(k_cols);
+
+                Tensor d_x    = upload_tile_f32(dev, hx,   k_rows, k_cols);
+                Tensor d_mu   = upload_tile_f32(dev, hmu,  k_rows, k_cols);
+                Tensor d_var  = upload_tile_f32(dev, hvar, k_rows, k_cols);
+                Tensor d_red  = upload_tile_f32(dev, inv_d_col, k_cols, 32u);
+                Tensor d_muo  = upload_tile_f32(dev, std::vector<float>(nk, 0.0f), k_rows, k_cols);
+                Tensor d_varo = upload_tile_f32(dev, std::vector<float>(nk, 0.0f), k_rows, k_cols);
+                Tensor d_sc   = upload_tile_f32(dev, std::vector<float>(static_cast<size_t>(k_rows) * 32u, 0.0f), k_rows, 32u);
+
+                auto run_unf = [&]() {
+                    Tensor dlt  = ttnn::subtract(d_x, d_mu, DataType::BFLOAT16, ttnn::DRAM_MEMORY_CONFIG);
+                    Tensor dm   = ttnn::multiply(dlt, one_m, std::nullopt, ttnn::DRAM_MEMORY_CONFIG);
+                    Tensor mun  = ttnn::add(d_mu, dm, DataType::BFLOAT16, ttnn::DRAM_MEMORY_CONFIG); dm.deallocate(true);
+                    Tensor d2   = ttnn::multiply(dlt, dlt, DataType::BFLOAT16, ttnn::DRAM_MEMORY_CONFIG); dlt.deallocate(true);
+                    Tensor vl   = ttnn::multiply(d_var, lam, std::nullopt, ttnn::DRAM_MEMORY_CONFIG);
+                    Tensor d2l  = ttnn::multiply(d2, one_m, std::nullopt, ttnn::DRAM_MEMORY_CONFIG);
+                    Tensor varn = ttnn::add(vl, d2l, DataType::BFLOAT16, ttnn::DRAM_MEMORY_CONFIG); vl.deallocate(true); d2l.deallocate(true);
+                    Tensor ve   = ttnn::add(d_var, eps, std::nullopt, ttnn::DRAM_MEMORY_CONFIG);
+                    Tensor inv  = ttnn::reciprocal(ve, ttnn::DRAM_MEMORY_CONFIG); ve.deallocate(true);
+                    Tensor z2   = ttnn::multiply(d2, inv, DataType::BFLOAT16, ttnn::DRAM_MEMORY_CONFIG); d2.deallocate(true); inv.deallocate(true);
+                    Tensor sc   = matmul_bf16(z2, d_red); z2.deallocate(true);
+                    mun.deallocate(true); varn.deallocate(true); sc.deallocate(true);
+                };
+                run_unf(); Synchronize(dev);
+                auto t0 = Clock::now();
+                for (int i = 0; i < iters; ++i) run_unf();
+                Finish(dev->command_queue());
+                r.unfused_us = us_since(t0) / iters;
+
+                Program prog = CreateProgram();
+                auto [nc, all_c, cg1, cg2, nmt1, nmt2] = split_work_to_cores(grid, Mt);
+                r.cores_used = nc;
+                const uint32_t tb = 2048u;
+                auto make_cb = [&](tt::CBIndex idx, uint32_t nt) {
+                    CreateCircularBuffer(prog, all_c,
+                        CircularBufferConfig(nt * tb, {{idx, tt::DataFormat::Float16_b}}).set_page_size(idx, tb));
+                };
+                make_cb(tt::CBIndex::c_0, 2u * Kt); // X
+                make_cb(tt::CBIndex::c_1, 2u * Kt); // Mu
+                make_cb(tt::CBIndex::c_2, 2u * Kt); // Var
+                make_cb(tt::CBIndex::c_3, 1u);      // L1-synthesized 1/D scaler
+                make_cb(tt::CBIndex::c_4, 2u * Kt); // Scratch: Delta -> Delta^2 -> Z^2
+                make_cb(tt::CBIndex::c_5, 2u * Kt); // Mu_next
+                make_cb(tt::CBIndex::c_6, 2u * Kt); // Var_next
+                make_cb(tt::CBIndex::c_7, 2u);      // Chi-squared anomaly score
+
+                auto r_id = CreateKernel(prog, kitsune_reader_, all_c,
+                    DataMovementConfig{.processor = DataMovementProcessor::RISCV_0, .noc = NOC::RISCV_0_default});
+                auto w_id = CreateKernel(prog, kitsune_writer_, all_c,
+                    DataMovementConfig{.processor = DataMovementProcessor::RISCV_1, .noc = NOC::RISCV_1_default});
+                auto c_id = CreateKernel(prog, kitsune_compute_, all_c,
+                    ComputeConfig{.math_fidelity = MathFidelity::HiFi4, .fp32_dest_acc_en = false, .math_approx_mode = false});
+
+                const uint16_t inv_d_h = bfloat16(1.0f / static_cast<float>(k_cols)).to_uint16();
+                const uint32_t inv_d_p = (static_cast<uint32_t>(inv_d_h) << 16) | static_cast<uint32_t>(inv_d_h);
+                const uint32_t lam_b   = std::bit_cast<uint32_t>(lam);
+                const uint32_t one_m_b = std::bit_cast<uint32_t>(one_m);
+                const uint32_t ratio_b = std::bit_cast<uint32_t>(ratio);
+                const uint32_t eps_b   = std::bit_cast<uint32_t>(eps);
+
+                uint32_t mt_off = 0u;
+                for (uint32_t idx = 0; idx < nc; ++idx) {
+                    CoreCoord c = {idx / grid.y, idx % grid.y};
+                    uint32_t nmt = cg1.contains(c) ? nmt1 : nmt2;
+                    SetRuntimeArgs(prog, r_id, c, {d_x.buffer()->address(), d_mu.buffer()->address(),
+                                                   d_muo.buffer()->address(), mt_off, nmt, Kt, inv_d_p});
+                    SetRuntimeArgs(prog, c_id, c, {nmt, Kt, lam_b, one_m_b, ratio_b, eps_b});
+                    SetRuntimeArgs(prog, w_id, c, {d_var.buffer()->address(), d_varo.buffer()->address(),
+                                                   d_sc.buffer()->address(), mt_off, nmt, Kt});
+                    mt_off += nmt;
+                }
+
+                EnqueueProgram(dev->command_queue(), prog, false);
+                Finish(dev->command_queue());
+
+                auto got_mu  = read_rows_f32(d_muo,  k_rows, k_cols);
+                auto got_var = read_rows_f32(d_varo, k_rows, k_cols);
+                auto got_sct = read_rows_f32(d_sc,   k_rows, 32u);
+                std::vector<float> got_score(k_rows);
+                for (uint32_t row = 0; row < k_rows; ++row) got_score[row] = got_sct[static_cast<size_t>(row) * 32u];
+
+                const double pcc_score = compute_pcc(ref_score, got_score);
+                const double pcc_stats = std::min(compute_pcc(ref_mu, got_mu), compute_pcc(ref_var, got_var));
+                r.pcc_primary   = pcc_score;
+                r.pcc_secondary = pcc_stats;
+
+                auto t1 = Clock::now();
+                for (int i = 0; i < iters; ++i) EnqueueProgram(dev->command_queue(), prog, false);
+                Finish(dev->command_queue());
+                r.fused_us = us_since(t1) / iters;
+                r.speedup  = r.unfused_us / std::max(r.fused_us, 1e-3);
+
+                d_x.deallocate(true); d_mu.deallocate(true); d_var.deallocate(true);
+                d_red.deallocate(true); d_muo.deallocate(true); d_varo.deallocate(true); d_sc.deallocate(true);
                 results.push_back(r);
             }
         };
