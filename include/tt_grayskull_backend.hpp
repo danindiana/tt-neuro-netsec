@@ -229,6 +229,7 @@ class TTGrayskullBackend {
     std::string lsm_reader_, lsm_compute_, lsm_writer_;
     std::string hdc_reader_, hdc_compute_, hdc_writer_;
     std::string ae_reader_,  ae_compute_,  ae_writer_;
+    std::string d2had_reader_, d2had_compute_, d2had_writer_;
 
     std::vector<float> h_snn_b1_, h_snn_b2_, h_ae_b1_, h_ae_b2_, h_ae_b3_, h_ae_b4_;
     float snn_theta_  = 0.85f;
@@ -722,11 +723,15 @@ public:
         ae_reader_   = std::filesystem::absolute(kernel_dir_ + "/ae_sqerr_reader.cpp").string();
         ae_compute_  = std::filesystem::absolute(kernel_dir_ + "/ae_sqerr_compute.cpp").string();
         ae_writer_   = std::filesystem::absolute(kernel_dir_ + "/ae_sqerr_writer.cpp").string();
+        d2had_reader_  = std::filesystem::absolute(kernel_dir_ + "/hdc_d2had_score_reader.cpp").string();
+        d2had_compute_ = std::filesystem::absolute(kernel_dir_ + "/hdc_d2had_score_compute.cpp").string();
+        d2had_writer_  = std::filesystem::absolute(kernel_dir_ + "/hdc_d2had_score_writer.cpp").string();
 
         for (const auto& p : {lif_reader_, lif_compute_, lif_writer_,
                               lsm_reader_, lsm_compute_, lsm_writer_,
                               hdc_reader_, hdc_compute_, hdc_writer_,
-                              ae_reader_,  ae_compute_,  ae_writer_}) {
+                              ae_reader_,  ae_compute_,  ae_writer_,
+                              d2had_reader_, d2had_compute_, d2had_writer_}) {
             if (!std::filesystem::exists(p)) {
                 throw std::runtime_error("Missing RISC-V Tensix kernel file: " + p);
             }
@@ -1059,6 +1064,120 @@ public:
                 r.speedup  = r.unfused_us / std::max(r.fused_us, 1e-3);
                 d_x.deallocate(true); d_xh.deallocate(true); d_is.deallocate(true);
                 d_isf.deallocate(true); d_out.deallocate(true);
+                results.push_back(r);
+            }
+
+            // Kernel 5: Fused L1 D2H-AD / SNN-HDC Bipolar Binding + Density-Distance Scorer
+            //           (arXiv:2606.13754 & arXiv:2511.08558)
+            //           Score_i = (1/D) * sum_j W_dens[j] * (1 - sign(X[i,j]) * P[j])
+            {
+                const uint32_t hdc_c = HDC_DIM; // 2048 -> Kt = 64 tiles
+                const uint32_t Mt    = rows / 32u;
+                const uint32_t Kt    = hdc_c / 32u;
+                const size_t nh      = static_cast<size_t>(rows) * hdc_c;
+                KernelBenchResult r;
+                r.kernel_name = "Fused-L1-D2H-AD-HDC"; r.card_name = cname;
+                r.rows = rows; r.cols = hdc_c; r.total_cores = tot_c;
+
+                std::vector<float> xin(nh), proto(hdc_c), wdens(hdc_c), ref_score(rows, 0.0f);
+                for (uint32_t j = 0; j < hdc_c; ++j) {
+                    proto[j] = (std::sin(static_cast<float>(j) * 0.173f) >= 0.0f) ? 1.0f : -1.0f;
+                    wdens[j] = 0.5f + 0.5f * std::abs(std::cos(static_cast<float>(j) * 0.071f));
+                }
+                for (uint32_t row = 0; row < rows; ++row) {
+                    double acc = 0.0;
+                    for (uint32_t j = 0; j < hdc_c; ++j) {
+                        size_t idx = static_cast<size_t>(row) * hdc_c + j;
+                        float xv = std::sin(static_cast<float>(row + 1) * 0.13f + static_cast<float>(j) * 0.031f);
+                        xin[idx] = xv;
+                        float h  = (xv >= 0.0f) ? 1.0f : -1.0f;
+                        acc += static_cast<double>(wdens[j]) * (1.0 - static_cast<double>(h * proto[j]));
+                    }
+                    ref_score[row] = static_cast<float>(acc / static_cast<double>(hdc_c));
+                }
+
+                Tensor d_x   = upload_tile_f32(dev, xin, rows, hdc_c);
+                Tensor d_p   = upload_broadcast_row_tile(dev, proto);
+                Tensor d_w   = upload_broadcast_row_tile(dev, wdens);
+                std::vector<float> p_full(nh), w_full(nh), ones_col(hdc_c * 32u, 0.0f);
+                for (uint32_t rr = 0; rr < rows; ++rr) {
+                    std::memcpy(&p_full[static_cast<size_t>(rr) * hdc_c], proto.data(), hdc_c * sizeof(float));
+                    std::memcpy(&w_full[static_cast<size_t>(rr) * hdc_c], wdens.data(), hdc_c * sizeof(float));
+                }
+                for (uint32_t j = 0; j < hdc_c; ++j) ones_col[static_cast<size_t>(j) * 32u] = 1.0f / static_cast<float>(hdc_c);
+                Tensor d_pf  = upload_tile_f32(dev, p_full, rows, hdc_c);
+                Tensor d_wf  = upload_tile_f32(dev, w_full, rows, hdc_c);
+                Tensor d_red = upload_tile_f32(dev, ones_col, hdc_c, 32u);
+                Tensor d_out = upload_tile_f32(dev, std::vector<float>(static_cast<size_t>(rows) * 32u, 0.0f), rows, 32u);
+
+                auto run_unf = [&]() {
+                    Tensor g  = ttnn::gez(d_x, ttnn::DRAM_MEMORY_CONFIG);
+                    Tensor m2 = ttnn::multiply(g, 2.0f, std::nullopt, ttnn::DRAM_MEMORY_CONFIG); g.deallocate(true);
+                    Tensor hb = ttnn::subtract(m2, 1.0f, std::nullopt, ttnn::DRAM_MEMORY_CONFIG); m2.deallocate(true);
+                    Tensor ag = ttnn::multiply(hb, d_pf, DataType::BFLOAT16, ttnn::DRAM_MEMORY_CONFIG); hb.deallocate(true);
+                    Tensor ng = ttnn::neg(ag, ttnn::DRAM_MEMORY_CONFIG); ag.deallocate(true);
+                    Tensor df = ttnn::add(ng, 1.0f, std::nullopt, ttnn::DRAM_MEMORY_CONFIG); ng.deallocate(true);
+                    Tensor wd = ttnn::multiply(df, d_wf, DataType::BFLOAT16, ttnn::DRAM_MEMORY_CONFIG); df.deallocate(true);
+                    Tensor sc = matmul_bf16(wd, d_red); wd.deallocate(true);
+                    sc.deallocate(true);
+                };
+                run_unf(); Synchronize(dev);
+                auto t0 = Clock::now();
+                for (int i = 0; i < iters; ++i) run_unf();
+                Finish(dev->command_queue());
+                r.unfused_us = us_since(t0) / iters;
+
+                Program prog = CreateProgram();
+                auto [nc, all_c, cg1, cg2, nmt1, nmt2] = split_work_to_cores(grid, Mt);
+                r.cores_used = nc;
+                const uint32_t tb = 2048u;
+                auto make_cb = [&](tt::CBIndex idx, uint32_t nt) {
+                    CreateCircularBuffer(prog, all_c,
+                        CircularBufferConfig(nt * tb, {{idx, tt::DataFormat::Float16_b}}).set_page_size(idx, tb));
+                };
+                make_cb(tt::CBIndex::c_0, 16); // X stream (2 x BLOCK=8)
+                make_cb(tt::CBIndex::c_1, Kt); // Persistent prototype P
+                make_cb(tt::CBIndex::c_2, Kt); // Persistent density weight W_dens
+                make_cb(tt::CBIndex::c_3, 1);  // L1-synthesized 1/D scaler
+                make_cb(tt::CBIndex::c_4, Kt); // L1 Dist row scratch
+                make_cb(tt::CBIndex::c_5, 2);  // Reduced score output
+
+                auto r_id = CreateKernel(prog, d2had_reader_, all_c,
+                    DataMovementConfig{.processor = DataMovementProcessor::RISCV_0, .noc = NOC::RISCV_0_default});
+                auto w_id = CreateKernel(prog, d2had_writer_, all_c,
+                    DataMovementConfig{.processor = DataMovementProcessor::RISCV_1, .noc = NOC::RISCV_1_default});
+                auto c_id = CreateKernel(prog, d2had_compute_, all_c,
+                    ComputeConfig{.math_fidelity = MathFidelity::HiFi4, .fp32_dest_acc_en = false, .math_approx_mode = false});
+
+                const uint32_t inv_d_bf16 = static_cast<uint32_t>(bfloat16(1.0f / static_cast<float>(hdc_c)).to_uint16());
+                uint32_t mt_off = 0;
+                for (uint32_t idx = 0; idx < nc; ++idx) {
+                    CoreCoord c = {idx / grid.y, idx % grid.y};
+                    uint32_t nmt = cg1.contains(c) ? nmt1 : nmt2;
+                    SetRuntimeArgs(prog, r_id, c, {d_x.buffer()->address(), d_w.buffer()->address(),
+                                                   mt_off, nmt, Kt, inv_d_bf16});
+                    SetRuntimeArgs(prog, c_id, c, {nmt, Kt});
+                    SetRuntimeArgs(prog, w_id, c, {d_p.buffer()->address(), d_out.buffer()->address(),
+                                                   mt_off, nmt, Kt});
+                    mt_off += nmt;
+                }
+
+                EnqueueProgram(dev->command_queue(), prog, false);
+                Finish(dev->command_queue());
+                auto got_tile = read_rows_f32(d_out, rows, 32u);
+                std::vector<float> got_score(rows);
+                for (uint32_t row = 0; row < rows; ++row) got_score[row] = got_tile[static_cast<size_t>(row) * 32u];
+                r.pcc_primary = compute_pcc(ref_score, got_score);
+                r.pcc_secondary = r.pcc_primary;
+
+                auto t1 = Clock::now();
+                for (int i = 0; i < iters; ++i) EnqueueProgram(dev->command_queue(), prog, false);
+                Finish(dev->command_queue());
+                r.fused_us = us_since(t1) / iters;
+                r.speedup  = r.unfused_us / std::max(r.fused_us, 1e-3);
+
+                d_x.deallocate(true); d_p.deallocate(true); d_w.deallocate(true);
+                d_pf.deallocate(true); d_wf.deallocate(true); d_red.deallocate(true); d_out.deallocate(true);
                 results.push_back(r);
             }
         };
