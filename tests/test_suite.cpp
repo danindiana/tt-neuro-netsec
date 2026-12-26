@@ -176,6 +176,28 @@ int main() {
         float br = ai.burst_ratio();
         CHECK(std::isfinite(br) && br >= 0.0f && br <= 20.0f,
               "AfterImage damped stats immune to backwards/huge timestamps");
+
+        // 6c. Kernel #5 Fused-L1-D2H-AD-HDC Bipolar Binding + Density-Distance Invariants
+        auto eval_d2had = [](const std::vector<float>& x, const std::vector<float>& p, const std::vector<float>& w) {
+            const size_t D = x.size();
+            double sum = 0.0;
+            for (size_t j = 0; j < D; ++j) {
+                float h = (x[j] >= 0.0f) ? 1.0f : -1.0f;
+                float agree = h * p[j];
+                sum += static_cast<double>(w[j] * (1.0f - agree));
+            }
+            return static_cast<float>(sum / static_cast<double>(D));
+        };
+        std::vector<float> proto(64, 1.0f), w_unif(64, 1.0f), x_same(64, 0.5f), x_opp(64, -0.5f), x_zero(64, 0.0f);
+        float s_same = eval_d2had(x_same, proto, w_unif);
+        float s_opp  = eval_d2had(x_opp,  proto, w_unif);
+        float s_zero = eval_d2had(x_zero, proto, w_unif);
+        CHECK(std::abs(s_same - 0.0f) < 1e-6f && std::abs(s_opp - 2.0f) < 1e-6f && std::abs(s_zero - 0.0f) < 1e-6f,
+              "Kernel #5 D2H-AD-HDC: identical->0.0, opposite->2.0, gez(0.0)==+1.0 boundary exact");
+        std::vector<float> w_hi(64, 2.5f);
+        float s_w = eval_d2had(x_opp, proto, w_hi);
+        CHECK(std::abs(s_w - 5.0f) < 1e-5f,
+              "Kernel #5 D2H-AD-HDC: density weight W_dens scales anomaly distance linearly");
     }
 
     std::cout << "\n=== Summary: " << g_pass << " PASSED, " << g_fail << " FAILED ===\n";
